@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ko">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,9 +8,27 @@
   <title>경상도 사투리 능력고사 · 대구 MVP</title>
   <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
   <main id="app" aria-live="polite"></main>
+
+  <audio id="clickSound" src="assets/audio/sfx/click.mp3" preload="auto"></audio>
+  <audio id="typingSound" src="assets/audio/sfx/typing_.mp3" preload="auto" loop></audio>
+  <audio id="countdownSound" src="assets/audio/sfx/countdown.mp3" preload="auto"></audio>
+
   <script src="revised-score.js"></script>
   <script type="module" src="app.js"></script>
+
+  <script>
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button || button.disabled) return;
+
+      const sound = document.getElementById('clickSound');
+      sound.currentTime = 0;
+      sound.play().catch(() => { });
+    });
+  </script>
 </body>
+
 </html>

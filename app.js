@@ -13,6 +13,87 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   const audio = new AudioService();
   const scoring = new ScoringService(audio, GAME_CONFIG.referenceFiles, GAME_CAL);
 
+  // UX 효과음은 프로젝트 assets/audio/sfx 폴더의 파일을 사용합니다.
+  const countdownSound = new Audio(new URL('./assets/audio/sfx/countdown.mp3', import.meta.url));
+  const typingSound = new Audio(new URL('./assets/audio/sfx/typing_.mp3', import.meta.url));
+  const retrySound = new Audio(new URL('./assets/audio/sfx/retry.mp3', import.meta.url));
+  const failSound = new Audio(new URL('./assets/audio/sfx/fail.mp3', import.meta.url));
+  const correctSound = new Audio(new URL('./assets/audio/sfx/correct.mp3', import.meta.url));
+  const missionCompleteSound = new Audio(new URL('./assets/audio/sfx/mission-complete.mp3', import.meta.url));
+
+  const daeguBgm = new Audio(
+    new URL('./assets/audio/sfx/bgm/daegu-mode-bgm.mp3', import.meta.url)
+  );
+  const bonusBgm = new Audio(
+    new URL('./assets/audio/sfx/bgm/bonus-stage-bgm.mp3', import.meta.url)
+  );
+
+  [daeguBgm, bonusBgm].forEach((bgm) => {
+    bgm.loop = true;
+    bgm.volume = 0.22;
+    bgm.preload = 'auto';
+  });
+
+  let currentBgm = null;
+  countdownSound.preload = 'auto';
+  typingSound.preload = 'auto';
+  typingSound.loop = true;
+  let typingSoundStarted = false;
+  retrySound.preload = 'auto';
+  failSound.preload = 'auto';
+  correctSound.preload = 'auto';
+  missionCompleteSound.preload = 'auto';
+
+  function playEffect(sound) {
+    sound.currentTime = 0;
+    sound.play().catch((error) => console.warn('효과음을 재생하지 못했습니다.', error));
+  }
+  function syncBgm() {
+    // 첫 모드 선택 화면에서는 음악을 끕니다.
+    if (view === 'home') {
+      [daeguBgm, bonusBgm].forEach((bgm) => {
+        bgm.pause();
+        bgm.currentTime = 0;
+      });
+      currentBgm = null;
+      return;
+    }
+    // stageIndex는 0부터 시작하므로 보너스 스테이지는 2입니다.
+    const target = stageIndex === 2 ? bonusBgm : daeguBgm;
+    //녹음중에는 BGM을 멈춥니다.
+    const pauseForRecording = recording;
+    if (currentBgm !== target) {
+      currentBgm?.pause();
+      target.currentTime = 0;
+      currentBgm = target;
+    }
+
+    if (pauseForRecording) {
+      target.pause();
+      return;
+    }
+
+    if (target.paused) {
+      target.play().catch((error) => {
+        console.warn('배경 음악을 재생하지 못했습니다.', error);
+      });
+    }
+  }
+
+  function startTypingSound() {
+    if (typingSoundStarted) return;
+    typingSoundStarted = true;
+    typingSound.currentTime = 0;
+    typingSound.play().catch((error) => console.warn('키보드 효과음을 재생하지 못했습니다.', error));
+  }
+
+  function stopTypingSound() {
+    if (!typingSoundStarted) return;
+    typingSound.pause();
+    typingSound.currentTime = 0;
+    typingSoundStarted = false;
+  }
+
   let view = 'home';
   let stageIndex = 0;
   let attempt = 1;
@@ -35,6 +116,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   const stage = () => stages[stageIndex];
 
   function render() {
+    syncBgm();
     if (view === 'home') return renderHome();
     if (view === 'title') return renderTitle();
     if (view === 'intro') return renderIntro();
@@ -83,7 +165,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderIntro() {
-    clearTimeout(introTypingTimer);
+    clearTimeout(introTypingTimer); stopTypingSound();
     app.innerHTML = `
       <section class="screen intro-screen" style="--scene-bg:url('assets/images/daegu-stage1-scene.png')" aria-label="대구역 장면 소개">
         <div class="intro-dialogue dialogue-reveal">
@@ -95,7 +177,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         </div>
       </section>`;
     $('#introNext').addEventListener('click', () => {
-      clearTimeout(introTypingTimer);
+      clearTimeout(introTypingTimer); stopTypingSound();
       view = 'play'; render();
       ensureReferences().catch((error) => { errorMessage = error.message; render(); });
     });
@@ -129,7 +211,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderStage2Intro() {
-    clearTimeout(introTypingTimer);
+    clearTimeout(introTypingTimer); stopTypingSound();
     app.innerHTML = `
       <section class="screen intro-screen" style="--scene-bg:url('assets/images/daegu-stage2-scene.png')" aria-label="서문시장 장면 소개">
         <div class="intro-dialogue dialogue-reveal">
@@ -142,7 +224,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         </div>
       </section>`;
     $('#marketIntroNext').addEventListener('click', () => {
-      clearTimeout(introTypingTimer);
+      clearTimeout(introTypingTimer); stopTypingSound();
       view = 'play'; render();
     });
     typeLines([
@@ -175,7 +257,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderNarrativeIntro(background, label, lines) {
-    clearTimeout(introTypingTimer);
+    clearTimeout(introTypingTimer); stopTypingSound();
     const selectors = lines.map((_, index) => `#narrativeLine${index + 1}`);
     app.innerHTML = `
       <section class="screen intro-screen narrative-screen" style="--scene-bg:url('${background}')" aria-label="${esc(label)} 장면 소개">
@@ -187,7 +269,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         </div>
       </section>`;
     $('#narrativeNext').addEventListener('click', () => {
-      clearTimeout(introTypingTimer);
+      clearTimeout(introTypingTimer); stopTypingSound();
       view = 'play'; render();
     });
     typeLines(lines, selectors, '#narrativeNext');
@@ -206,15 +288,17 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     let lineIndex = 0;
     let charIndex = 0;
     const typeNext = () => {
-      if (view !== expectedView) return;
+      if (view !== expectedView) { stopTypingSound(); return; }
       const chars = Array.from(lines[lineIndex]);
       if (charIndex < chars.length) {
+        startTypingSound();
         elements[lineIndex].textContent += chars[charIndex++];
         introTypingTimer = window.setTimeout(typeNext, 48);
       } else if (lineIndex < lines.length - 1) {
         lineIndex++; charIndex = 0;
         introTypingTimer = window.setTimeout(typeNext, 220);
       } else {
+        stopTypingSound();
         elements[lineIndex].classList.add('done');
         if (buttonSelector) {
           $(buttonSelector).disabled = false;
@@ -324,30 +408,69 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
           <button class="intro-next" id="showScoreBtn" disabled>다음 <span aria-hidden="true">▶</span></button>
         </div>
       </section>`;
+    retrySound.pause();
+    retrySound.currentTime = 0;
+    failSound.pause();
+    failSound.currentTime = 0;
+    playEffect(correctSound);
     $('#leaveGame').addEventListener('click', () => { view = 'home'; render(); });
     $('#showScoreBtn').addEventListener('click', () => { view = 'resultReveal'; render(); });
     typeLines([s.success], ['#resultReply'], '#showScoreBtn');
   }
-
   function renderFailDialogue() {
     const s = stage();
-    const hasRetry = attempt < 2;
+    const isBonus = stageIndex === 2;
+    const hasRetry = !isBonus && attempt < 2;
+
+    playEffect(retrySound);
+
     app.innerHTML = `
-      <section class="screen result-screen game-scene" style="--scene-bg:url('${s.background}')">
-        ${header()}
-        <div class="intro-dialogue result-dialogue dialogue-reveal">
-          <div class="intro-text" aria-live="polite">
-            <div class="speaker">현지인</div>
-            <p id="failReply" class="intro-line"></p>
-          </div>
-          ${hasRetry ? '<button class="intro-next" id="retryBtn" disabled>재도전 <span aria-hidden="true">↻</span></button>' : ''}
+    <section class="screen result-screen game-scene" style="--scene-bg:url('${s.background}')">
+      ${header()}
+      <div class="intro-dialogue result-dialogue dialogue-reveal">
+        <div class="intro-text" aria-live="polite">
+          <div class="speaker">현지인</div>
+          <p id="failReply" class="intro-line"></p>
         </div>
-      </section>`;
-    $('#leaveGame').addEventListener('click', () => { view = 'home'; render(); });
+        ${isBonus
+        ? '<button class="intro-next" id="bonusNext" disabled>스테이지 3으로 <span aria-hidden="true">▶</span></button>'
+        : hasRetry
+          ? '<button class="intro-next" id="retryBtn" disabled>재도전 <span aria-hidden="true">↻</span></button>'
+          : ''}
+      </div>
+    </section>`;
+
+    $('#leaveGame').addEventListener('click', () => {
+      view = 'home';
+      render();
+    });
+
+    if (isBonus) {
+      $('#bonusNext').addEventListener('click', () => {
+        stageScores[stageIndex] = result.score;
+        stageIndex = 3;
+        attempt = 1;
+        result = null;
+        livePitch = [];
+        errorMessage = '';
+        view = 'stage3Start';
+        render();
+      });
+
+      typeLines([s.fail], ['#failReply'], '#bonusNext');
+      return;
+    }
+
     if (hasRetry) {
       $('#retryBtn').addEventListener('click', () => {
-        attempt = 2; result = null; errorMessage = ''; livePitch = []; view = 'play'; render();
+        attempt = 2;
+        result = null;
+        errorMessage = '';
+        livePitch = [];
+        view = 'play';
+        render();
       });
+
       typeLines([s.fail], ['#failReply'], '#retryBtn');
     } else {
       typeLines([s.fail], ['#failReply'], null, () => {
@@ -370,6 +493,9 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
           <button class="btn" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
         </div>
       </section>`;
+    retrySound.pause();
+    retrySound.currentTime = 0;
+    playEffect(failSound);
     $('#homeBtn').addEventListener('click', restart);
   }
 
@@ -384,6 +510,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
           <button class="btn primary" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
         </div>
       </section>`;
+    playEffect(missionCompleteSound);
     $('#homeBtn').addEventListener('click', restart);
   }
 
@@ -449,18 +576,62 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function startCountdown() {
     stopReference();
     if (countdownTimer) window.clearTimeout(countdownTimer);
-    recordingSeconds = Math.min(8, Math.max(4, Math.ceil(Array.from(stage().line).length / 5)));
-    countdownValue = 3; render();
-    const tick = () => {
+
+    recordingSeconds = Math.min(
+      8,
+      Math.max(4, Math.ceil(Array.from(stage().line).length / 5))
+    );
+
+    countdownValue = 3;
+    render();
+
+    let soundEnded = false;
+    let numbersEnded = false;
+
+    const beginWhenReady = () => {
+      if (!soundEnded || !numbersEnded) return;
       if (view !== 'play' || !audio.stream) return;
-      countdownValue--;
-      if (countdownValue > 0) { render(); countdownTimer = window.setTimeout(tick, 900); }
-      else { countdownValue = 0; beginRecording(); }
+
+      countdownSound.onended = null;
+      countdownValue = 0;
+      render();
+      beginRecording();
     };
-    countdownTimer = window.setTimeout(tick, 900);
+
+    countdownSound.pause();
+    countdownSound.currentTime = 0;
+    countdownSound.onended = () => {
+      soundEnded = true;
+      beginWhenReady();
+    };
+    countdownSound.play().catch((error) => {
+      console.warn('카운트다운 소리를 재생하지 못했습니다.', error);
+      soundEnded = true;
+      beginWhenReady();
+    });
+
+    const tick = () => {
+      if (view !== 'play' || !audio.stream) {
+        countdownSound.pause();
+        countdownSound.onended = null;
+        return;
+      }
+
+      if (countdownValue > 1) {
+        countdownValue--;
+        render();
+        countdownTimer = window.setTimeout(tick, 1000);
+      } else {
+        numbersEnded = true;
+        beginWhenReady();
+      }
+    };
+
+    countdownTimer = window.setTimeout(tick, 1000);
   }
 
   async function beginRecording() {
+    currentBgm?.pause();
     livePitch = [];
     try {
       await audio.startRecording((waveform) => {
@@ -500,7 +671,9 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       const scored = await scoring.scoreBlob(blob);
       refs = scored.references;
       result = { ...scored };
-      if (scored.score >= 75 || attempt >= 2) stageScores[stageIndex] = scored.score;
+      if (scored.score >= 75 || attempt >= 2 || stageIndex === 2) {
+        stageScores[stageIndex] = scored.score;
+      }
       view = 'result'; render();
     } catch (error) {
       errorMessage = error.message || '음성을 분석하지 못했습니다.';
@@ -525,7 +698,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function restart() {
-    stopReference(); stopActiveRecording(); clearTimeout(introTypingTimer);
+    stopReference(); stopActiveRecording(); clearTimeout(introTypingTimer); stopTypingSound();
     stageIndex = 0; attempt = 1; stageScores = []; result = null; livePitch = []; errorMessage = ''; view = 'home'; render();
   }
 

@@ -33,10 +33,10 @@ export const STAGES = [
     name: '컵볶이 값 깎기',
     short: 'BONUS',
     background: 'assets/images/daegu-bonus-scene.png',
-    line: '아지매, 이거 오백원만 깎아주이소. 오천원밖에 없는데예?',
+    line: '아이 지끼미 와이리 바싸짔는교. 오백원만 깎아주소.',
     setup: '엄마가 준 오천원으로 컵볶이를 사려 한다. 오백원만 깎아 달라고 부탁해보자.',
-    success: '아이고, 말은 야무지게 잘하네. 오백원 깎아주께!',
-    fail: '오백원 깎아달라 카는 기 그리 어렵나?',
+    success: '마 내 기분이다 여 오백원!',
+    fail: '야가 뭐라는기고 오그락지가 나온나~카면 뚝딱거리고 나오는줄아나 내 이거 팔아가 고마 인건비도 안나온다.',
     retry: '아지매가 못 알아들었나 봐. 정중하게 한 번 더 부탁해보자.'
   },
   {
@@ -45,10 +45,10 @@ export const STAGES = [
     short: 'STAGE 03',
     startImage: 'assets/images/daegu-stage3-start.png',
     background: 'assets/images/daegu-stage3-scene.png',
-    line: '이모님, 파재래기 조금만 더 주이소. 너무 맛있네예!',
+    line: '이모 여 파재래기가 쪼까 모지란데예~',
     setup: '막창골목 단골집에서 파재래기를 더 달라고 부탁해보자.',
-    success: '아이고, 더 갖다 줄 테니 맛있게 무라!',
-    fail: '파재래기 더 달라는 말도 와 이리 어렵노?',
+    success: '쪼매만 기다리라!',
+    fail: '비루빡에 셀프라 써잇는기 안비나 아가 버르장머리가 없구로',
     retry: '이모님께 다시 한번 부탁해보자.'
   },
   {
@@ -57,10 +57,10 @@ export const STAGES = [
     short: 'STAGE 04',
     startImage: 'assets/images/daegu-stage4-start.png',
     background: 'assets/images/daegu-stage4-scene.png',
-    line: '언니야, 라이온즈 파크 갈라카는데 어느 쪽으로 가야 됩니꺼?',
+    line: '어 언니야! 내다! 여 야구장 갈라믄 어디로 가야되는지 아나?',
     setup: '라이온즈 파크로 가는 길을 헷갈렸다. 지나가던 언니에게 길을 물어보자.',
-    success: '저짝으로 쭉 가면 된다. 야구 재밌게 보고 온나!',
-    fail: '서울말 쓰는 거 보이 대구 사람은 아닌갑네.',
+    success: '내도 짐 야구장 간다 따라온나',
+    fail: '? 사람 잘못보셨고요, 저 교회다녀요',
     retry: '언니가 못 알아들었나 봐. 대구 말투로 다시 물어보자.'
   }
 ];

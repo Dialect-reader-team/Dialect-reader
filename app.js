@@ -150,7 +150,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
 
   function renderTitle() {
     app.innerHTML = `
-      <section class="screen title-screen" style="--scene-bg:url('assets/images/daegu-stage1-title.png')">
+     <section class="screen title-screen" style="--scene-bg:url('assets/images/stage1-start.png')">
         <div class="title-actions dialogue-reveal">
           <p>대구 모드 · 1~4스테이지 + 보너스 미션</p>
           <button class="btn primary" id="beginGame">대구 여행 시작하기</button>
@@ -321,7 +321,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function renderPlay() {
     const s = stage();
     app.innerHTML = `
-      <section class="screen game-scene" style="--scene-bg:url('${s.background}')">
+      <section class="screen game-scene" style="--scene-bg:url('${s.recordBackground || s.background}')">
         ${header()}
         <div class="scene-content">
           <div class="story-tag">대구 모드 · ${s.short}</div>
@@ -355,7 +355,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
 
   function renderAnalyzing() {
     app.innerHTML = `
-      <section class="screen game-scene" style="--scene-bg:url('${stage().background}')">
+     <section class="screen game-scene" style="--scene-bg:url('${stage().recordBackground || stage().background}')">
         ${header()}
         <div class="scene-content"><section class="dialogue-panel" style="text-align:center;padding:52px 20px">
           <div class="spinner" aria-hidden="true"></div><div class="eyebrow">ANALYZING</div>
@@ -376,7 +376,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       return renderResultDialogue();
     }
     app.innerHTML = `
-      <section class="screen result-screen game-scene" style="--scene-bg:url('${s.background}')">
+      <section class="screen result-screen game-scene" style="--scene-bg:url('${s.successBackground || s.background}')">
         ${header()}
         <div class="result-chart-card">
           <div class="chart-label">내 억양과 기준 음성</div>
@@ -398,7 +398,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function renderResultDialogue() {
     const s = stage();
     app.innerHTML = `
-      <section class="screen result-screen game-scene" style="--scene-bg:url('${s.background}')">
+      <section class="screen result-screen game-scene" style="--scene-bg:url('${s.successBackground || s.background}')">
         ${header()}
         <div class="intro-dialogue result-dialogue dialogue-reveal">
           <div class="intro-text" aria-live="polite">
@@ -425,7 +425,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     playEffect(retrySound);
 
     app.innerHTML = `
-    <section class="screen result-screen game-scene" style="--scene-bg:url('${s.background}')">
+    <section class="screen result-screen game-scene" style="--scene-bg:url('${s.firstFailBackground || s.background}')">
       ${header()}
       <div class="intro-dialogue result-dialogue dialogue-reveal">
         <div class="intro-text" aria-live="polite">
@@ -484,10 +484,10 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderFailResult() {
-    const image = stageIndex === 0 ? 'daegu-stage1-result.png'
-      : stageIndex === 1 ? 'daegu-stage2-result.png' : 'daegu-stage4-result.png';
+    const image = stage().failResultImage;
+    
     app.innerHTML = `
-      <section class="screen poster-screen" style="--poster-bg:url('assets/images/${image}')" aria-label="${stage().short} 결과">
+      <section class="screen poster-screen" style="--poster-bg:url('${image}')" aria-label="${stage().short} 결과">
         <div class="poster-actions result-actions">
           <p><strong>${stage().short} · ${result.score}점</strong><span>두 번 도전했어요. 다음에 다시 도전해봐요!</span></p>
           <button class="btn" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>

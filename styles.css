@@ -405,6 +405,8 @@ button:focus-visible {
   margin-top: 58px !important;
   font-size: 45px !important;
   white-space: nowrap;
+  position: relative;
+  left: -160px
 }
 
 .play-story .player-line {
@@ -492,7 +494,8 @@ button:focus-visible {
 
 .player-line {
   margin: 6px 0 18px;
-  font: clamp(24px, 4vw, 38px)/1.45 'Jua', sans-serif;
+  font: clamp(24px, 4vw, 38px)/1.45 'Gowun Dodum', sans-serif;
+  font-weight: 700;
   text-wrap: balance;
   white-space: nowrap;
 }
@@ -1115,7 +1118,7 @@ canvas {
   max-width: none;
   position: relative;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(calc(-50% + 10px));
   margin-left: 0;
   margin-right: 0;
 }
@@ -1204,4 +1207,9 @@ canvas {
   padding: 0 clamp(20px, 1.5vw, 32px);
   font-size: clamp(38px, calc(1.4vw + 20px), 46px);
   white-space: nowrap;
+}
+
+.play-story .control-row {
+  position: relative;
+  left: 90px;
 }

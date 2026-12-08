@@ -103,6 +103,7 @@ VS.extractPitch = function (samples, sampleRate, opts = {}) {
   f0 = VS.removeShortRuns(f0, 4);
   f0 = VS.removeJumpIslands(f0);
   f0 = VS.removeEdgeIslands(f0, rms);
+  f0 = VS.trimQuietEdges(f0, rms);
   f0 = VS.medianSmooth(f0, 5);
   return { f0, rms, band, times: f0.map((_, i) => i * 0.01) };
 };
@@ -232,6 +233,52 @@ VS.removeEdgeIslands = function (f0, rms, maxLen = 20, minGap = 25) {
     if ((isNoise(b) && gap >= minGap) || isFar(b, gap)) drop(runs.pop()); else break;
   }
   return out;
+};
+  
+  // 앞뒤 작은 목소리 조각 제거
+VS.TRIM_RATIO = 0.3;
+VS.trimQuietEdges = function (f0, rms, ratio = VS.TRIM_RATIO) {
+  const runs = [];
+  let i = 0;
+  while (i < f0.length) {
+    if (isNaN(f0[i])) {
+      i++;
+      continue;
+    }
+    
+    let j = i;
+    while (j < f0.length && !isNaN(f0[j])) j++;
+    runs.push([i, j]);
+    i = j;
+  }
+
+  if (runs.length < 2) return f0;
+
+  const level = r => VS.median(rms.slice(r[0], r[1]));
+  const loudest = Math.max(...runs.map(level));
+  const out = f0.slice();
+  const drop = r => {
+    for (let k = r[0]; k < r[1]; k++) out[k] = NaN;
+  };
+
+  while (runs.length > 1 && level(runs[0]) < loudest * ratio) {
+    drop(runs.shift());
+  }
+  while (runs.length > 1 && level(runs[runs.length - 1]) < loudest * ratio) {
+    drop(runs.pop());
+  }
+
+  return out;
+};
+
+// 녹음 잡음 정도 계산
+VS.NOISY_DB = -7;
+VS.noiseLevelDb = function (rms) {
+  const quiet = VS.percentile(rms, 20);
+  const loud = VS.percentile(rms, 90);
+
+  if (!(loud > 0)) return -Infinity;
+  return 20 * Math.log10(Math.max(quiet, 1e-9) / loud);
 };
 
 VS.medianSmooth = function (arr, w) {
@@ -431,7 +478,11 @@ VS.findSyllables = function (f0, rms) {
 // 녹음 하나 분석: 곡선(점 100개) + 음절 높이 목록
 VS.analyze = function (samples, sampleRate) {
   const p = VS.extractPitch(samples, sampleRate);
-  return { contour: VS.normalizeContour(p.f0), syllables: VS.findSyllables(p.f0, p.band) };
+  return {
+  contour: VS.normalizeContour(p.f0),
+  syllables: VS.findSyllables(p.f0, p.band),
+  noiseDb: VS.noiseLevelDb(p.rms)
+};
 };
 
 // 음절끼리 비교: 음절 수가 달라도 DTW로 짝지은 뒤, 음절 높이 차이와 오르내림 방향 일치율을 봄

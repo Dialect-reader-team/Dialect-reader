@@ -221,7 +221,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function renderStage2Intro() {
     clearTimeout(introTypingTimer); stopTypingSound();
     app.innerHTML = `
-      <section class="screen intro-screen" style="--scene-bg:url('assets/images/daegu-stage2-scene.png')" aria-label="서문시장 장면 소개">
+      <section class="screen intro-screen" style="--scene-bg:url('${stages[1].background}')" aria-label="서문시장 장면 소개">
         <div class="intro-dialogue dialogue-reveal">
           <div class="intro-text" aria-live="polite">
             <p id="marketIntro1" class="intro-line"></p>

@@ -1302,6 +1302,13 @@ canvas {
   width: min(1480px, calc(100% - 48px));
   margin: 0 auto 18px;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.scene-content:has(.play-panel) > .story-tag {
+  align-self: flex-start;
 }
 
 .play-panel {

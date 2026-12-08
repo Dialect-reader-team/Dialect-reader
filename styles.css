@@ -1016,7 +1016,7 @@ canvas {
 .result-dialogue .intro-line {
   min-height: 1.6em;
   margin: 0;
-  font: clamp(18px, 1.3vw, 28px)/1.4 'Jua', sans-serif;
+  font: clamp(44px, calc(2.2vw + 20px), 60px)/1.4 'Jua', sans-serif;
 }
 
 /* 모든 스테이지 점수 결과 화면 크기 */
@@ -1182,7 +1182,7 @@ canvas {
   left: clamp(12px, 1vw, 20px);
   right: clamp(12px, 1vw, 20px);
   bottom: clamp(8px, 0.8vh, 12px);
-  min-height: clamp(100px, 12vh, 130px);
+  min-height: clamp(150px, 18vh, 200px);
   padding: clamp(12px, 1vw, 18px) clamp(16px, 1.5vw, 26px);
   gap: clamp(8px, 1vw, 16px);
 }

@@ -875,7 +875,7 @@ canvas {
   }
 
   .back-btn {
-    padding: 34x 40px;
+    padding: 34px 40px;
     font-size: 40px;
   }
 
@@ -1014,8 +1014,9 @@ canvas {
 }
 
 .result-dialogue .intro-line {
-  font-size: clamp(45px, 3.5vw, 55px);
-  line-height: 1.55;
+  min-height: 1.6em;
+  margin: 0;
+  font: clamp(18px, 1.3vw, 28px)/1.4 'Jua', sans-serif;
 }
 
 /* 모든 스테이지 점수 결과 화면 크기 */
@@ -1177,32 +1178,30 @@ canvas {
 }
 
 /* 장면 소개 화면 크기 조정 */
-.intro-dialogue {
-  left: 2vw;
-  right: 2vw;
-  bottom: 0;
-  min-height: 22vh;
-  padding: 12px;
-  gap: 10px;
+.intro-screen .intro-dialogue {
+  left: clamp(12px, 1vw, 20px);
+  right: clamp(12px, 1vw, 20px);
+  bottom: clamp(8px, 0.8vh, 12px);
+  min-height: clamp(100px, 12vh, 130px);
+  padding: clamp(12px, 1vw, 18px) clamp(16px, 1.5vw, 26px);
+  gap: clamp(8px, 1vw, 16px);
 }
 
-.intro-line {
+.intro-screen .intro-dialogue {
+  min-height: clamp(150px, 18vh, 200px);
+}
+
+.intro-screen .intro-line {
   margin: 0;
-  font-size: clamp(20px, 1.6vw, 30px);
-  line-height: 1.5;
+  font-size: clamp(44px, calc(2.2vw + 20px), 60px);
+  line-height: 1.4;
 }
 
-.intro-next {
-  min-height: 40px;
-  padding: 8px 14px;
-  font-size: 18px;
-}
-
-/* 좁은 화면에서도 큰 버튼 스타일이 다시 적용되지 않도록 조정 */
-@media (max-width: 700px) {
-  .intro-next {
-    min-height: 40px;
-    padding: 8px 14px;
-    font-size: 18px;
-  }
+.intro-screen .intro-next {
+  width: auto;
+  height: clamp(68px, 8vh, 88px);
+  min-height: 0;
+  padding: 0 clamp(20px, 1.5vw, 32px);
+  font-size: clamp(38px, calc(1.4vw + 20px), 46px);
+  white-space: nowrap;
 }

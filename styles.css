@@ -1175,3 +1175,34 @@ canvas {
   white-space: nowrap;
   transform: translateX(40px);
 }
+
+/* 장면 소개 화면 크기 조정 */
+.intro-dialogue {
+  left: 2vw;
+  right: 2vw;
+  bottom: 0;
+  min-height: 22vh;
+  padding: 12px;
+  gap: 10px;
+}
+
+.intro-line {
+  margin: 0;
+  font-size: clamp(20px, 1.6vw, 30px);
+  line-height: 1.5;
+}
+
+.intro-next {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 18px;
+}
+
+/* 좁은 화면에서도 큰 버튼 스타일이 다시 적용되지 않도록 조정 */
+@media (max-width: 700px) {
+  .intro-next {
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 18px;
+  }
+}

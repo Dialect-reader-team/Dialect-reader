@@ -10,6 +10,14 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   const app = $('#app');
   const GAME_CAL = GAME_CONFIG.calibration;
   const stages = STAGES;
+
+   const BONUS = 2; // stages 배열에서 보너스의 위치: 0부터 세므로 2
+  const PASS_SCORE = GAME_CONFIG.passScore ?? GAME_CAL.passScore ?? 75;
+  const BONUS_UNLOCK_SCORE = GAME_CONFIG.bonusAverageScore ?? 85;
+  const BONUS_PASS_SCORE = GAME_CONFIG.bonusPassScore ?? 85;
+  const passScoreFor = (index) =>
+    index === BONUS ? BONUS_PASS_SCORE : PASS_SCORE;
+  
   const audio = new AudioService();
   const scoring = new ScoringService(audio, GAME_CONFIG.referenceFiles, GAME_CAL);
 
@@ -367,10 +375,13 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
 
   function renderResult() {
     const s = stage();
-    const passed = result.score >= 75;
+   const passed = result.score >= passScoreFor(stageIndex);
     if (!passed) { view = 'failDialogue'; return renderFailDialogue(); }
     const reference = refs[result.refIndex]?.contour;
     const nextLabels = ['스테이지 2로', '보너스 미션으로', '스테이지 3으로', '스테이지 4로', '최종 결과 보기'];
+    if (stageIndex === 1 && !bonusUnlocked()) {
+  nextLabels[1] = '스테이지 3으로';
+}
     if (view !== 'resultReveal') {
       view = 'resultDialogue';
       return renderResultDialogue();
@@ -384,7 +395,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         </div>
         <div class="result-layout"><section class="dialogue-panel dialogue-reveal">
           <div class="eyebrow">${esc(s.short)} RESULT</div>
-          <div class="result-card"><div><div class="score">${result.score}<small>점</small></div><p class="small">기준선 75점 · 억양 흐름 유사도</p></div><div class="badge ${passed ? 'pass' : 'fail'}">${passed ? '통과' : '재도전 필요'}</div></div>
+         <div class="result-card"><div><div class="score">${result.score}<small>점</small></div><p class="small">기준선 ${passScoreFor(stageIndex)}점 · 억양 흐름 유사도</p></div><div class="badge ${passed ? 'pass' : 'fail'}">${passed ? '통과' : '재도전 필요'}</div></div>
           <div class="control-row" style="margin-top:18px">
             <button class="btn primary" id="continueBtn">${nextLabels[stageIndex]} <span aria-hidden="true">▶</span></button>
           </div>
@@ -519,7 +530,10 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     if (stageIndex === stages.length - 1) {
       view = 'complete';
     } else {
-      const nextIndex = stageIndex + 1;
+  const nextIndex =
+  stageIndex === 1
+    ? (bonusUnlocked() ? BONUS : 3)
+    : stageIndex + 1;
       const nextViews = ['stage2Start', 'bonusIntro', 'stage3Start', 'stage4Start'];
       stageIndex = nextIndex; attempt = 1; result = null; livePitch = []; errorMessage = '';
       view = nextViews[nextIndex - 1];
@@ -527,7 +541,12 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     render();
     if (view === 'play') ensureReferences().catch((error) => { errorMessage = error.message; render(); });
   }
-
+function bonusUnlocked() {
+    return (
+      (stageScores[0] ?? 0) >= BONUS_UNLOCK_SCORE &&
+      (stageScores[1] ?? 0) >= BONUS_UNLOCK_SCORE
+    );
+  }
   async function ensureReferences() {
     if (refs.length) return refs;
     refs = await scoring.loadReferences();
@@ -671,10 +690,15 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       const scored = await scoring.scoreBlob(blob);
       refs = scored.references;
       result = { ...scored };
-      if (scored.score >= 75 || attempt >= 2 || stageIndex === 2) {
-        stageScores[stageIndex] = scored.score;
-      }
-      view = 'result'; render();
+     if (
+  scored.score >= passScoreFor(stageIndex) ||
+  attempt >= 2 ||
+  stageIndex === BONUS
+) {
+  stageScores[stageIndex] = scored.score;
+}
+view = 'result';
+render();
     } catch (error) {
       errorMessage = error.message || '음성을 분석하지 못했습니다.';
       view = 'play'; render();

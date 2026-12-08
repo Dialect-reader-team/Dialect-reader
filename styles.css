@@ -200,12 +200,7 @@ button:focus-visible {
 
 .home-hit.busan {
   right: 5%;
-  cursor: not-allowed;
-}
-
-.home-hit.busan:hover {
-  background: rgba(15, 24, 36, .24);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .55);
+  cursor: pointer;
 }
 
 .home-hint {
@@ -1212,4 +1207,410 @@ canvas {
 .play-story .control-row {
   position: relative;
   left: 90px;
+}
+/* Keep the game legible and contained in a standard desktop viewport. */
+.title-actions {
+  gap: 10px;
+  padding: 18px 22px;
+}
+
+.title-actions p {
+  font-size: 20px;
+}
+
+.home-hint {
+  padding: 9px 14px;
+  font-size: 13px;
+}
+
+.btn {
+  min-height: 42px;
+  padding: 9px 15px;
+  font-size: 15px;
+}
+
+.btn.primary {
+  font-size: 16px;
+}
+
+.eyebrow {
+  font-size: 14px;
+}
+
+.speaker {
+  font-size: 17px;
+}
+
+.record-top strong {
+  font-size: 16px;
+}
+
+.status {
+  font-size: 14px;
+}
+
+.hud {
+  gap: 12px;
+  padding: 12px clamp(16px, 2.5vw, 36px);
+}
+
+.hud-left {
+  gap: 8px;
+}
+
+.back-btn,
+.stage-chip {
+  min-height: 38px;
+  padding: 7px 13px;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pill {
+  align-items: center;
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.progress-track {
+  width: min(180px, 18vw);
+}
+
+.story-tag {
+  width: fit-content;
+  margin: 0 0 8px;
+  padding: 7px 12px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.game-scene:has(.play-panel) {
+  height: 100vh;
+  height: 100svh;
+  min-height: 620px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.scene-content:has(.play-panel) {
+  flex: 1;
+  width: min(1480px, calc(100% - 48px));
+  margin: 0 auto 18px;
+  display: flex;
+}
+
+.play-panel {
+  width: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 44px);
+  padding: clamp(20px, 3vh, 30px) clamp(22px, 3vw, 42px);
+}
+
+.play-story {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  transform: none;
+  text-align: center;
+}
+
+.play-story .speaker {
+  margin-top: 14px;
+  font-size: 17px;
+}
+
+.play-story .eyebrow {
+  font-size: 14px;
+}
+
+.play-story h1 {
+  font-size: clamp(19px, 1.8vw, 26px);
+  line-height: 1.35;
+}
+
+.play-story .setup {
+  margin: 14px auto !important;
+  font-size: clamp(15px, 1.2vw, 18px) !important;
+  white-space: normal;
+}
+
+.play-story .player-line {
+  width: 100%;
+  max-width: 100%;
+  position: static;
+  transform: none;
+  margin: 10px auto 14px;
+  font-size: clamp(21px, 2vw, 30px);
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.play-record {
+  width: 100%;
+}
+
+.play-record .record-top,
+.record-top span {
+  font-size: 13px;
+}
+
+.play-record .record-top strong {
+  font-size: 16px;
+}
+
+.play-record .chart-wrap {
+  width: 100%;
+  margin-top: 8px;
+  transform: none;
+}
+
+.play-record canvas {
+  height: clamp(140px, 24vh, 210px) !important;
+}
+
+.chart-label {
+  padding: 7px 10px 0;
+  font-size: 13px;
+}
+
+.play-record .status {
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.play-panel .btn,
+.play-controls .btn {
+  min-height: 42px !important;
+  padding: 9px 15px !important;
+  font-size: 15px !important;
+  line-height: 1.2;
+}
+
+.btn,
+.intro-next,
+.poster-actions .btn,
+.result-actions #homeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.intro-line {
+  font-size: clamp(18px, 1.8vw, 26px);
+  line-height: 1.5;
+}
+
+.intro-next {
+  min-height: 42px;
+  padding: 9px 13px;
+  font-size: 15px;
+}
+
+.result-chart-card {
+  width: min(940px, calc(100% - 36px));
+  margin: 14px auto 10px;
+  padding: 12px 16px;
+}
+
+.result-chart-card canvas {
+  height: clamp(140px, 24vh, 220px);
+}
+
+.result-chart-card .chart-label {
+  font-size: 14px;
+  padding: 8px 10px 4px;
+}
+
+.result-dialogue .speaker {
+  font-size: 16px;
+}
+
+.result-dialogue .intro-line {
+  font-size: clamp(18px, 1.8vw, 26px);
+}
+
+.result-layout {
+  width: min(940px, calc(100% - 36px));
+  margin: 0 auto 20px;
+}
+
+.result-layout .dialogue-panel {
+  padding: 22px 26px;
+}
+
+.result-layout .eyebrow {
+  font-size: 15px;
+}
+
+.result-layout .score {
+  font-size: clamp(64px, 8vw, 104px);
+}
+
+.result-layout .score small,
+.result-layout .small {
+  font-size: 15px;
+}
+
+.result-layout .badge {
+  padding: 9px 14px;
+  font-size: 16px;
+  transform: none;
+}
+
+.result-layout .btn {
+  min-height: 42px;
+  padding: 9px 15px;
+  font-size: 15px;
+}
+
+.poster-actions.result-actions {
+  width: min(960px, calc(100% - 40px));
+  bottom: clamp(18px, 5vh, 44px);
+  gap: 16px;
+}
+
+.poster-actions.result-actions p {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.poster-actions.result-actions strong {
+  font-size: clamp(24px, 3vw, 40px);
+  white-space: normal;
+}
+
+.poster-actions.result-actions p span {
+  font-size: clamp(17px, 1.7vw, 23px);
+  white-space: normal;
+}
+
+.result-actions #homeBtn {
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 9px 14px;
+  font-size: 15px;
+  transform: none;
+}
+
+.poster-actions:not(.result-actions) {
+  width: min(760px, calc(100% - 40px));
+}
+
+.poster-actions strong {
+  font-size: clamp(20px, 2.2vw, 30px);
+}
+
+.poster-actions p span {
+  font-size: clamp(14px, 1.3vw, 18px);
+}
+
+.poster-actions .btn {
+  min-height: 42px;
+  padding: 9px 14px;
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  .game-scene:has(.play-panel) {
+    min-height: 100svh;
+    height: auto;
+  }
+
+  .scene-content:has(.play-panel) {
+    width: calc(100% - 28px);
+    margin: 0 auto 14px;
+  }
+
+  .play-panel {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .play-story {
+    width: 100%;
+  }
+
+  .play-record canvas {
+    height: 130px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .hud {
+    flex-wrap: wrap;
+    padding: 10px 10px;
+    gap: 8px;
+  }
+
+  .hud-left {
+    gap: 6px;
+  }
+
+  .back-btn,
+  .stage-chip {
+    min-height: 34px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .pill {
+    min-height: 26px;
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .progress-track {
+    width: min(100px, 24vw);
+  }
+
+  .intro-dialogue {
+    left: 12px;
+    right: 12px;
+    gap: 8px;
+    padding: 13px 10px 13px 13px;
+  }
+
+  .intro-line {
+    font-size: clamp(15px, 4vw, 19px);
+  }
+
+  .intro-next {
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+
+  .poster-actions,
+  .poster-actions.result-actions {
+    width: calc(100% - 24px);
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .poster-actions.result-actions strong {
+    font-size: clamp(19px, 5vw, 28px);
+  }
+
+  .poster-actions.result-actions p span {
+    font-size: clamp(13px, 3.5vw, 17px);
+  }
+
+  .result-actions #homeBtn,
+  .poster-actions .btn {
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
 }

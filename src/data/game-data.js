@@ -84,3 +84,115 @@ failResultImage: 'assets/images/stage1-fail-result.jpg',
     retry: '언니가 못 알아들었나 봐. 대구 말투로 다시 물어보자.'
   }
 ];
+
+// 부산 음성 파일의 suffix는 대사 순서이며, 파일 앞 번호는 화자 번호입니다.
+// _01~_05 = 1스테이지, 2스테이지, 보너스, 3스테이지, 4스테이지
+const busanStageOrder = ['stage1', 'stage2', 'bonus', 'stage3', 'stage4'];
+export const BUSAN_REFERENCE_FILES = Object.fromEntries(
+  busanStageOrder.map((stageId, index) => [
+    stageId,
+    [1, 2, 3, 4].map((speaker) =>
+      `assets/audio/references/busan/busan-${stageId}-speaker${speaker}.m4a`
+    )
+  ])
+);
+
+export const BUSAN_STAGES = [
+  {
+    id: 'busan-stage1',
+    name: '부산역 택시기사',
+    short: 'STAGE 01',
+    actor: '택시기사',
+    startImage: 'assets/images/busan-stage1-start.png',
+    background: 'assets/images/busan-stage1-scene.png',
+    successBackground: 'assets/images/busan-stage1-success-bg.png',
+    failBackground: 'assets/images/busan-stage1-fail-bg.png',
+    failResultImage: 'assets/images/busan-stage1-fail-result.png',
+    introLines: ['부산역에 도착해 택시를 탔다.', '기사님께 목적지를 말씀드려보자!'],
+    line: '아이씨예~ 여 좀 널짜주이소',
+    setup: '부산역에서 택시를 탔다. 기사님께 목적지를 말해보자.',
+    success: '알것십니더 삼처넌만 주이소',
+    fail: '서울아가? 내 특별히 오처넌만 주이소.',
+    failureEnding: '돈을 다 썼다…',
+    rewardLabel: '택시비 −3,000원',
+    walletChange: -3000,
+    failureWallet: 0,
+    passScore: 75
+  },
+  {
+    id: 'busan-stage2',
+    name: '자갈치시장 아지매',
+    short: 'STAGE 02',
+    actor: '자갈치시장 아지매',
+    startImage: 'assets/images/busan-stage2-start.png',
+    background: 'assets/images/busan-stage2-scene.png',
+    successBackground: 'assets/images/busan-stage2-success-bg.png',
+    failBackground: 'assets/images/busan-stage2-fail-bg.png',
+    failResultImage: 'assets/images/busan-stage2-fail-result.png',
+    introLines: ['자갈치시장에 도착했다.', '찌지미 가격을 물어보자!'],
+    line: '계십니까 이 찌지미 얼마라예?',
+    setup: '자갈치시장 아지매께 찌지미 가격을 여쭤보자.',
+    success: '이처넌! 데파주까?',
+    fail: '사처넌요.',
+    failureEnding: '돈이 부족하다…',
+    rewardLabel: '찌지미 −2,000원',
+    walletChange: -2000,
+    passScore: 75
+  },
+  {
+    id: 'busan-bonus',
+    name: '자갈치시장 아지매 보너스',
+    short: 'BONUS',
+    actor: '자갈치시장 아지매',
+    startImage: 'assets/images/busan-bonus-start.png',
+    background: 'assets/images/busan-bonus-narration.png',
+    playBackground: 'assets/images/busan-bonus-record.png',
+    successBackground: 'assets/images/busan-bonus-success-bg.png',
+    failBackground: 'assets/images/busan-bonus-fail-bg.png',
+    introLines: ['찌지미를 조금 더 싸게 살 수 있을까?', '누님께 오백 원만 깎아달라고 해보자!'],
+    line: '아이 누님요 오백원만 쪼매 깎아주이소',
+    setup: '자갈치시장 아지매께 오백 원만 깎아달라고 부탁해보자.',
+    success: '머스마가 애살이 많네~ 그라믄 그라까?',
+    fail: '야가 뭐라는기고 니 여 암만 싸돌아댕기바라 이돈 주고 이런 찌지미 사물 수 있나',
+    rewardLabel: '흥정 성공 · +500원',
+    walletChange: 500,
+    passScore: 85
+  },
+  {
+    id: 'busan-stage3',
+    name: '돼지국밥집 사장님',
+    short: 'STAGE 03',
+    actor: '국밥집 사장님',
+    startImage: 'assets/images/busan-stage3-start.png',
+    background: 'assets/images/busan-stage3-scene.png',
+    successBackground: 'assets/images/busan-stage3-success-bg.png',
+    failBackground: 'assets/images/busan-stage3-fail-bg.png',
+    failResultImage: 'assets/images/busan-stage3-fail-result.png',
+    introLines: ['돼지국밥집에 들렀다.', '사장님께 다데기를 조금 더 부탁해보자!'],
+    line: '사장님 여 다데기 쫌만 더 주이소',
+    setup: '돼지국밥집 사장님께 다데기를 조금 더 부탁해보자.',
+    success: '오야 내 지금 간다이',
+    fail: '다데기를 옇나 안옇나 가가가다 고마하고 대충 처무라',
+    failureEnding: '사장님께 박대당하고 말았다…',
+    rewardLabel: '다데기 추가',
+    passScore: 75
+  },
+  {
+    id: 'busan-stage4',
+    name: '사직야구장 옆자리 아재',
+    short: 'STAGE 04',
+    actor: '옆자리 아재',
+    startImage: 'assets/images/busan-stage4-start.png',
+    background: 'assets/images/busan-stage4-scene.png',
+    successBackground: 'assets/images/busan-stage4-success-bg.png',
+    failBackground: 'assets/images/busan-stage4-fail-bg.png',
+    failResultImage: 'assets/images/busan-stage4-fail-result.png',
+    introLines: ['사직야구장에서 경기를 보게 됐다.', '옆자리 아재께 음료가 괜찮은지 물어보자!'],
+    line: '행님요 여 블루베리스무디 개안습니까?',
+    setup: '사직야구장 옆자리 아재께 블루베리스무디가 괜찮은지 물어보자.',
+    success: '어어어 영 파이다 내 미숫가리 가 왔는데 그기나 쪼매 태아주까?',
+    fail: '안캐도 어제 아래 오늘 다 말아무삐가 환장하겠는데 뭔 서울아가 부산아맹키로 사투리를 쓰고 앉아가. 니 오늘 내한테 말걸지 마라',
+    failureEnding: '아재가 말을 끊고 자리를 떠났다…',
+    passScore: 75
+  }
+];

@@ -1,4 +1,4 @@
-import { GAME_CONFIG, STAGES } from './src/data/game-data.js';
+import { BUSAN_REFERENCE_FILES, BUSAN_STAGES, GAME_CONFIG, STAGES } from './src/data/game-data.js';
 import { AudioService } from './src/services/audio-service.js';
 import { ScoringService } from './src/services/scoring-service.js';
 import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveChart } from './src/ui/audio-chart.js';
@@ -9,17 +9,17 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   const $ = (selector) => document.querySelector(selector);
   const app = $('#app');
   const GAME_CAL = GAME_CONFIG.calibration;
-  const stages = STAGES;
-
-   const BONUS = 2; // stages 배열에서 보너스의 위치: 0부터 세므로 2
+  const BONUS = 2;
   const PASS_SCORE = GAME_CONFIG.passScore ?? GAME_CAL.passScore ?? 75;
   const BONUS_UNLOCK_SCORE = GAME_CONFIG.bonusAverageScore ?? 85;
   const BONUS_PASS_SCORE = GAME_CONFIG.bonusPassScore ?? 85;
   const passScoreFor = (index) =>
     index === BONUS ? BONUS_PASS_SCORE : PASS_SCORE;
-  
   const audio = new AudioService();
-  const scoring = new ScoringService(audio, GAME_CONFIG.referenceFiles, GAME_CAL);
+  let activeMode = 'daegu';
+  let stages = STAGES;
+  let scoring = new ScoringService(audio, GAME_CONFIG.referenceFiles, GAME_CAL);
+  let scoringKey = 'daegu:default';
 
   // UX 효과음은 프로젝트 assets/audio/sfx 폴더의 파일을 사용합니다.
   const countdownSound = new Audio(new URL('./assets/audio/sfx/countdown.mp3', import.meta.url));
@@ -106,6 +106,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   let stageIndex = 0;
   let attempt = 1;
   let stageScores = [];
+  let wallet = 5000;
   let result = null;
   let refs = [];
   let referenceSource = null;
@@ -122,6 +123,32 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
 
   const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const stage = () => stages[stageIndex];
+  const isBusan = () => activeMode === 'busan';
+  const scorePassThreshold = () => isBusan()
+    ? stage().passScore ?? (stageIndex === BONUS ? BONUS_PASS_SCORE : PASS_SCORE)
+    : passScoreFor(stageIndex);
+
+  function selectMode(mode) {
+    activeMode = mode;
+    stages = mode === 'busan' ? BUSAN_STAGES : STAGES;
+    stageIndex = 0; attempt = 1; stageScores = []; wallet = 5000;
+    result = null; refs = []; livePitch = []; errorMessage = '';
+    scoringKey = '';
+    view = 'title';
+    render();
+  }
+
+  function selectStageScoring() {
+    const key = `${activeMode}:${stage().id}`;
+    if (scoringKey === key) return;
+    const files = isBusan()
+      ? BUSAN_REFERENCE_FILES[stage().id.replace(/^busan-/, '')]
+      : GAME_CONFIG.referenceFiles;
+    scoring = new ScoringService(audio, files, GAME_CAL);
+    scoringKey = key;
+    refs = [];
+    stopReference();
+  }
 
   function render() {
     syncBgm();
@@ -130,6 +157,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     if (view === 'intro') return renderIntro();
     if (view === 'stage2Start') return renderStage2Start();
     if (view === 'stage2Intro') return renderStage2Intro();
+    if (view === 'bonusStart') return renderStageStart(2);
     if (view === 'bonusIntro') return renderBonusIntro();
     if (view === 'stage3Start') return renderStageStart(3);
     if (view === 'stage3Intro') return renderStage3Intro();
@@ -149,30 +177,33 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     app.innerHTML = `
       <section class="screen paper-screen" style="--scene-bg:url('assets/images/main.png')" aria-label="게임 모드 선택">
         <button class="home-hit daegu" id="chooseDaegu" aria-label="대구 모드 선택"></button>
-        <button class="home-hit busan" id="chooseBusan" aria-label="부산 모드, 준비 중"></button>
-        <div class="home-hint">대구 모드를 눌러 시작하세요 · 부산 모드는 준비 중</div>
+        <button class="home-hit busan" id="chooseBusan" aria-label="부산 모드 선택"></button>
+        <div class="home-hint">대구 또는 부산 모드를 선택하세요</div>
       </section>`;
-    $('#chooseDaegu').addEventListener('click', () => { view = 'title'; render(); });
-    $('#chooseBusan').addEventListener('click', () => toast('이번 초안은 대구 미션을 제공합니다. 부산 모드는 준비 중입니다.'));
+    $('#chooseDaegu').addEventListener('click', () => selectMode('daegu'));
+    $('#chooseBusan').addEventListener('click', () => selectMode('busan'));
   }
 
   function renderTitle() {
     app.innerHTML = `
-     <section class="screen title-screen" style="--scene-bg:url('assets/images/stage1-start.png')">
+      <section class="screen title-screen" style="--scene-bg:url('${isBusan() ? 'assets/images/busan-stage1-start.png' : 'assets/images/stage1-start.png'}')">
         <div class="title-actions dialogue-reveal">
-          <p>대구 모드 · 1~4스테이지 + 보너스 미션</p>
-          <button class="btn primary" id="beginGame">대구 여행 시작하기</button>
+          <p>${isBusan() ? '부산 모드 · 1~4스테이지 + 보너스 미션' : '대구 모드 · 1~4스테이지 + 보너스 미션'}</p>
+          <button class="btn primary" id="beginGame">${isBusan() ? '부산 여행 시작하기' : '대구 여행 시작하기'}</button>
           <button class="btn" id="titleBack">지역 선택</button>
         </div>
       </section>`;
     $('#beginGame').addEventListener('click', async () => {
-      stageIndex = 0; attempt = 1; stageScores = []; result = null; errorMessage = '';
+      stageIndex = 0; attempt = 1; stageScores = []; wallet = 5000; result = null; refs = []; scoringKey = ''; errorMessage = '';
       view = 'intro'; render();
     });
     $('#titleBack').addEventListener('click', () => { view = 'home'; render(); });
   }
 
   function renderIntro() {
+    if (isBusan()) {
+      return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
+    }
     clearTimeout(introTypingTimer); stopTypingSound();
     app.innerHTML = `
       <section class="screen intro-screen" style="--scene-bg:url('assets/images/daegu-stage1-scene.png')" aria-label="대구역 장면 소개">
@@ -193,6 +224,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderStage2Start() {
+    if (isBusan()) return renderStageStart(1);
     app.innerHTML = `
       <section class="screen poster-screen" style="--poster-bg:url('assets/images/daegu-stage2-start.png')" aria-label="스테이지 2 서문시장 가게 아저씨">
         <div class="poster-actions">
@@ -213,12 +245,13 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         </div>
       </section>`;
     $('#startNextStage').addEventListener('click', () => {
-      view = index === 3 ? 'stage3Intro' : 'stage4Intro';
+      view = index === 1 ? 'stage2Intro' : index === 2 ? 'bonusIntro' : index === 3 ? 'stage3Intro' : 'stage4Intro';
       render();
     });
   }
 
   function renderStage2Intro() {
+    if (isBusan()) return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
     clearTimeout(introTypingTimer); stopTypingSound();
     app.innerHTML = `
       <section class="screen intro-screen" style="--scene-bg:url('${stages[1].background}')" aria-label="서문시장 장면 소개">
@@ -243,6 +276,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderBonusIntro() {
+    if (isBusan()) return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
     renderNarrativeIntro(stages[2].background, '보너스 미션 · 컵볶이 값 깎기', [
       '엄마가 준 돈은 딱 오천원. 오랜만에 컵볶이가 하나 먹고 싶은데...',
       '어떻게 오백원만 잘 깎아볼까...?'
@@ -250,6 +284,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderStage3Intro() {
+    if (isBusan()) return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
     renderNarrativeIntro(stages[3].background, stages[3].name, [
       '심부름을 마치고 친구랑 만나 막창골목에 왔다.',
       '이모님 파재래기는 너무 맛있어... 앗! 다 먹었네.',
@@ -258,6 +293,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderStage4Intro() {
+    if (isBusan()) return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
     renderNarrativeIntro(stages[4].background, stages[4].name, [
       '친구랑 헤어지고 야구를 보러 라이온즈 파크로 가는 길.',
       '오랜만에 왔더니 길이 헷갈리네... 앗, 저 언니는?'
@@ -279,6 +315,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     $('#narrativeNext').addEventListener('click', () => {
       clearTimeout(introTypingTimer); stopTypingSound();
       view = 'play'; render();
+      ensureReferences().catch((error) => { errorMessage = error.message; render(); });
     });
     typeLines(lines, selectors, '#narrativeNext');
   }
@@ -322,6 +359,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     return `<header class="hud">
       <div class="hud-left"><button class="back-btn" id="leaveGame">← 나가기</button><span class="stage-chip">${stage().short}</span></div>
       <div class="progress-track" aria-label="${stages.length}개 미션 중 ${stageIndex + 1}번째">${stages.map((_, index) => `<span class="${index <= stageIndex ? 'on' : ''}"></span>`).join('')}</div>
+      ${isBusan() ? `<span class="pill">소지금 ${wallet.toLocaleString('ko-KR')}원</span>` : ''}
       <span class="pill">재도전 ${attempt}/2</span>
     </header>`;
   }
@@ -329,10 +367,10 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function renderPlay() {
     const s = stage();
     app.innerHTML = `
-      <section class="screen game-scene" style="--scene-bg:url('${s.recordBackground || s.background}')">
+      <section class="screen game-scene" style="--scene-bg:url('${s.recordBackground || s.playBackground || s.background}')">
         ${header()}
         <div class="scene-content">
-          <div class="story-tag">대구 모드 · ${s.short}</div>
+          <div class="story-tag">${isBusan() ? '부산' : '대구'} 모드 · ${s.short}</div>
           <section class="dialogue-panel play-panel dialogue-reveal">
             <div class="play-story">
             <div class="eyebrow">${esc(s.name)}</div>
@@ -375,13 +413,14 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
 
   function renderResult() {
     const s = stage();
-   const passed = result.score >= passScoreFor(stageIndex);
+    const requiredScore = scorePassThreshold();
+    const passed = result.score >= requiredScore;
     if (!passed) { view = 'failDialogue'; return renderFailDialogue(); }
     const reference = refs[result.refIndex]?.contour;
     const nextLabels = ['스테이지 2로', '보너스 미션으로', '스테이지 3으로', '스테이지 4로', '최종 결과 보기'];
     if (stageIndex === 1 && !bonusUnlocked()) {
-  nextLabels[1] = '스테이지 3으로';
-}
+      nextLabels[1] = '스테이지 3으로';
+    }
     if (view !== 'resultReveal') {
       view = 'resultDialogue';
       return renderResultDialogue();
@@ -395,7 +434,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         </div>
         <div class="result-layout"><section class="dialogue-panel dialogue-reveal">
           <div class="eyebrow">${esc(s.short)} RESULT</div>
-         <div class="result-card"><div><div class="score">${result.score}<small>점</small></div><p class="small">기준선 ${passScoreFor(stageIndex)}점 · 억양 흐름 유사도</p></div><div class="badge ${passed ? 'pass' : 'fail'}">${passed ? '통과' : '재도전 필요'}</div></div>
+          <div class="result-card"><div><div class="score">${result.score}<small>점</small></div><p class="small">기준선 ${requiredScore}점 · 억양 흐름 유사도${isBusan() && s.rewardLabel ? '<br>' + esc(s.rewardLabel) : ''}</p></div><div class="badge ${passed ? 'pass' : 'fail'}">${passed ? '통과' : '재도전 필요'}</div></div>
           <div class="control-row" style="margin-top:18px">
             <button class="btn primary" id="continueBtn">${nextLabels[stageIndex]} <span aria-hidden="true">▶</span></button>
           </div>
@@ -413,7 +452,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         ${header()}
         <div class="intro-dialogue result-dialogue dialogue-reveal">
           <div class="intro-text" aria-live="polite">
-            <div class="speaker">현지인</div>
+            <div class="speaker">${isBusan() ? esc(s.actor) : '현지인'}</div>
             <p id="resultReply" class="intro-line"></p>
           </div>
           <button class="intro-next" id="showScoreBtn" disabled>다음 <span aria-hidden="true">▶</span></button>
@@ -436,11 +475,11 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     playEffect(retrySound);
 
     app.innerHTML = `
-    <section class="screen result-screen game-scene" style="--scene-bg:url('${s.firstFailBackground || s.background}')">
+    <section class="screen result-screen game-scene" style="--scene-bg:url('${s.firstFailBackground || s.failBackground || s.background}')">
       ${header()}
       <div class="intro-dialogue result-dialogue dialogue-reveal">
         <div class="intro-text" aria-live="polite">
-          <div class="speaker">현지인</div>
+          <div class="speaker">${isBusan() ? esc(s.actor) : '현지인'}</div>
           <p id="failReply" class="intro-line"></p>
         </div>
         ${isBonus
@@ -495,12 +534,12 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderFailResult() {
+    if (isBusan() && stage().failureWallet !== undefined) wallet = stage().failureWallet;
     const image = stage().failResultImage;
-    
     app.innerHTML = `
       <section class="screen poster-screen" style="--poster-bg:url('${image}')" aria-label="${stage().short} 결과">
         <div class="poster-actions result-actions">
-          <p><strong>${stage().short} · ${result.score}점</strong><span>두 번 도전했어요. 다음에 다시 도전해봐요!</span></p>
+          <p><strong>${stage().short} · ${result.score}점</strong><span>${isBusan() ? esc(stage().failureEnding || '') : '두 번 도전했어요. 다음에 다시 도전해봐요!'}</span></p>
           <button class="btn" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
         </div>
       </section>`;
@@ -511,13 +550,18 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function renderComplete() {
-    const average = Math.round(stageScores.reduce((sum, score) => sum + score, 0) / stageScores.length);
-    const rankImage = average >= 90 ? 'daegu-stage4-master.png'
-      : average >= 85 ? 'daegu-stage3-result.png' : 'daegu-stage4-result.png';
+    const completedScores = stageScores.filter(Number.isFinite);
+    const average = Math.round(completedScores.reduce((sum, score) => sum + score, 0) / completedScores.length);
+    const bonusPassed = stageScores[2] >= 85;
+    const rankImage = isBusan()
+      ? (bonusPassed ? 'busan-stage4-success-king.png' : 'busan-stage4-success-master.png')
+      : (average >= 90 ? 'assets/images/daegu-stage4-master.png'
+        : average >= 85 ? 'assets/images/daegu-stage3-result.png' : 'assets/images/daegu-stage4-result.png');
+    const image = isBusan() ? 'assets/images/' + rankImage : rankImage;
     app.innerHTML = `
-      <section class="screen poster-screen" style="--poster-bg:url('assets/images/${rankImage}')" aria-label="대구 미션 최종 결과">
+      <section class="screen poster-screen" style="--poster-bg:url('${image}')" aria-label="${isBusan() ? '부산' : '대구'} 미션 최종 결과">
         <div class="poster-actions">
-          <p><strong>전체 평균 ${average}점</strong><span>대구 여정 점수 · ${stageScores.map((score, index) => `${stages[index].short} ${score}점`).join(' · ')}</span></p>
+          <p><strong>${isBusan() ? '부산 여정 완료 · ' + wallet.toLocaleString('ko-KR') + '원 남음' : '전체 평균 ' + average + '점'}</strong><span>${isBusan() ? (bonusPassed ? '보너스 통과 · 부산 사투리의 지배자, 부산의 아들!' : '보너스 미통과 · 부산 사투리의 달인, 당신을 토박이로 인정합니다') : '대구 여정 점수 · ' + stageScores.map((score, index) => Number.isFinite(score) ? `${stages[index].short} ${score}점` : null).filter(Boolean).join(' · ')}</span></p>
           <button class="btn primary" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
         </div>
       </section>`;
@@ -527,14 +571,14 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
 
   function continueAfterPass() {
     stageScores[stageIndex] = result.score;
+    if (isBusan()) wallet += stage().walletChange ?? 0;
     if (stageIndex === stages.length - 1) {
       view = 'complete';
     } else {
-  const nextIndex =
-  stageIndex === 1
-    ? (bonusUnlocked() ? BONUS : 3)
-    : stageIndex + 1;
-      const nextViews = ['stage2Start', 'bonusIntro', 'stage3Start', 'stage4Start'];
+      const nextIndex = stageIndex === 1
+        ? (bonusUnlocked() ? BONUS : 3)
+        : stageIndex + 1;
+      const nextViews = ['stage2Start', isBusan() ? 'bonusStart' : 'bonusIntro', 'stage3Start', 'stage4Start'];
       stageIndex = nextIndex; attempt = 1; result = null; livePitch = []; errorMessage = '';
       view = nextViews[nextIndex - 1];
     }
@@ -548,6 +592,7 @@ function bonusUnlocked() {
     );
   }
   async function ensureReferences() {
+    selectStageScoring();
     if (refs.length) return refs;
     refs = await scoring.loadReferences();
     return refs;
@@ -690,15 +735,10 @@ function bonusUnlocked() {
       const scored = await scoring.scoreBlob(blob);
       refs = scored.references;
       result = { ...scored };
-     if (
-  scored.score >= passScoreFor(stageIndex) ||
-  attempt >= 2 ||
-  stageIndex === BONUS
-) {
-  stageScores[stageIndex] = scored.score;
-}
-view = 'result';
-render();
+      if (scored.score >= scorePassThreshold() || attempt >= 2 || stageIndex === BONUS) {
+        stageScores[stageIndex] = scored.score;
+      }
+      view = 'result'; render();
     } catch (error) {
       errorMessage = error.message || '음성을 분석하지 못했습니다.';
       view = 'play'; render();

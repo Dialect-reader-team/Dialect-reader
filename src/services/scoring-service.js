@@ -44,6 +44,11 @@ export class ScoringService {
 
   async scoreBuffer(buffer) {
     const user = this.analyzeBuffer(buffer);
+    
+    // 잡음이 목소리만큼 크면 채점하지 않고 다시 녹음하게 함
+   if (user.noiseDb > window.REVISED.NOISY_DB) {
+  throw new Error('주변이 시끄러워요. 조용한 곳에서 다시 말해보세요.');
+}
     if (!user.contour) throw new Error('목소리의 높낮이를 찾지 못했어요. 주변이 조용한 곳에서 다시 녹음해주세요.');
     let references;
     try {

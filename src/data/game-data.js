@@ -12,9 +12,9 @@ export const STAGES = [
     short: 'STAGE 01',
     background: 'assets/images/daegu-stage1-scene.png',
     recordBackground: 'assets/images/stage1-basic.png',
-successBackground: 'assets/images/stage1-success.png',
+successBackground: 'assets/images/stage1-success.jpg',
 firstFailBackground: 'assets/images/stage1-fail.png',
-failResultImage: 'assets/images/stage1-fail-result.png',
+failResultImage: 'assets/images/stage1-fail-result.jpg',
     
     line: '마이 기다맀나? 가방 내 도',
     setup: '대구역에 도착한 딸. 오랜만에 만난 엄마에게 자연스럽게 말을 건네보자.',

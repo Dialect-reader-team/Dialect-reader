@@ -35,8 +35,11 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   const bonusBgm = new Audio(
     new URL('./assets/audio/sfx/bgm/bonus-stage-bgm.mp3', import.meta.url)
   );
+  const busanBgm = new Audio(
+  new URL('./assets/audio/sfx/bgm/busan mode bgm.mp3', import.meta.url)
+);
 
-  [daeguBgm, bonusBgm].forEach((bgm) => {
+  [daeguBgm, bonusBgm, busanBgm].forEach((bgm) => {
     bgm.loop = true;
     bgm.volume = 0.22;
     bgm.preload = 'auto';
@@ -59,7 +62,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function syncBgm() {
     // 첫 모드 선택 화면에서는 음악을 끕니다.
     if (view === 'home') {
-      [daeguBgm, bonusBgm].forEach((bgm) => {
+      [daeguBgm, bonusBgm, busanBgm].forEach((bgm) => {
         bgm.pause();
         bgm.currentTime = 0;
       });
@@ -67,7 +70,11 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       return;
     }
     // stageIndex는 0부터 시작하므로 보너스 스테이지는 2입니다.
-    const target = stageIndex === 2 ? bonusBgm : daeguBgm;
+ const target = stageIndex === 2
+  ? bonusBgm
+  : isBusan()
+    ? busanBgm
+    : daeguBgm;
     //녹음중에는 BGM을 멈춥니다.
     const pauseForRecording = recording;
     if (currentBgm !== target) {

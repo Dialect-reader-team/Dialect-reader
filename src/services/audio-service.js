@@ -51,13 +51,19 @@ export class AudioService {
     return this.playBuffer(buffer);
   }
 
-  async playBuffer(buffer) {
+  async playBuffer(buffer, gainDb = 0) {
     const context = await this.getContext();
     this.stopPlayback();
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.connect(context.destination);
-    source.onended = () => { if (this.playback === source) this.playback = null; };
+    const gain = context.createGain();
+    gain.gain.value = 10 ** (gainDb / 20);
+    source.connect(gain);
+    gain.connect(context.destination);
+    source.onended = () => {
+      gain.disconnect();
+      if (this.playback === source) this.playback = null;
+    };
     this.playback = source;
     source.start();
     return source;

@@ -18,7 +18,8 @@
 | `images/busan-bonus-*` | 자갈치시장 보너스 미션의 시작, 장면, 녹음 및 응답 배경 | 사용자가 제공한 부산 에셋 ZIP |
 | `reference/recording-ui-reference.png` | 녹음·대사 UI 레이아웃 참고 | 사용자가 제공한 `Reference.png`; 실제 UI로 직접 표시하지 않음 |
 | `reference/stage1-intro-reference.png` | 스테이지 1 인트로 대사창 참고 | 사용자가 제공한 새 레퍼런스 스크린샷 |
-| `audio/references/benchmark1.m4a`–`benchmark3.m4a` | 점수 알고리즘의 임시 기준 음성 | VoiceScope revised ZIP에서 복사. 스테이지 대사와 일치하는지 확인 필요 |
+| `audio/references/benchmark1.m4a`–`benchmark3.m4a` | 기존 평가용 음성 | VoiceScope revised ZIP에서 복사한 자료로 보관 |
+| `audio/references/daegu/daegu-{stage}-speaker{1..4}.m4a` | 대구 스테이지별 기준 음성 4개 | 스테이지 1~4와 보너스에서 3번 화자를 재생하고 네 화자 중 가장 가까운 음성으로 채점 |
 | `audio/validation/seoul1.m4a` | 비목표 억양 검증용 | ZIP에서 복사. 게임 기준 음성 목록에는 포함하지 않음 |
 | `audio/evaluation/daegu-stage1-evaluation-sample.m4a` | 스테이지 1 평가 입력 샘플 | 사용자가 제공한 `DG_stage1_1.m4a`. 사용자 입력처럼 채점하지만 기준·진행 점수에는 포함하지 않음 |
 | `audio/references/busan/busan-{stage}-speaker{1..4}.m4a` | 부산 대사별 기준 음성 4개 | 사용자가 제공한 정답1~4 녹음. 원본 suffix `_01`~`_05`를 스테이지 1, 2, 보너스, 3, 4로 매핑 |

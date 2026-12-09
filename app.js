@@ -1,4 +1,4 @@
-import { BUSAN_REFERENCE_FILES, BUSAN_STAGES, GAME_CONFIG, STAGES } from './src/data/game-data.js';
+import { BUSAN_REFERENCE_FILES, BUSAN_STAGES, DAEGU_REFERENCE_FILES, GAME_CONFIG, STAGES } from './src/data/game-data.js';
 import { AudioService } from './src/services/audio-service.js';
 import { ScoringService } from './src/services/scoring-service.js';
 import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveChart } from './src/ui/audio-chart.js';
@@ -13,13 +13,13 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   const PASS_SCORE = GAME_CONFIG.passScore ?? GAME_CAL.passScore ?? 75;
   const BONUS_UNLOCK_SCORE = GAME_CONFIG.bonusAverageScore ?? 85;
   const BONUS_PASS_SCORE = GAME_CONFIG.bonusPassScore ?? 85;
+  const DAEGU_PREVIEW_SPEAKER = 3;
   const passScoreFor = (index) =>
     index === BONUS ? BONUS_PASS_SCORE : PASS_SCORE;
   const audio = new AudioService();
   let activeMode = 'daegu';
   let stages = STAGES;
-  let scoring = new ScoringService(audio, GAME_CONFIG.referenceFiles, GAME_CAL);
-  let scoringKey = 'daegu:default';
+  let scoring;
 
   // UX 효과음은 프로젝트 assets/audio/sfx 폴더의 파일을 사용합니다.
   const countdownSound = new Audio(new URL('./assets/audio/sfx/countdown.mp3', import.meta.url));
@@ -108,7 +108,6 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   let stageScores = [];
   let wallet = 5000;
   let result = null;
-  let refs = [];
   let referenceSource = null;
   let recording = false;
   let recordingSeconds = 4;
@@ -132,37 +131,28 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     activeMode = mode;
     stages = mode === 'busan' ? BUSAN_STAGES : STAGES;
     stageIndex = 0; attempt = 1; stageScores = []; wallet = 5000;
-    result = null; refs = []; livePitch = []; errorMessage = '';
-    scoringKey = '';
+    result = null; livePitch = []; errorMessage = '';
     view = 'title';
     render();
   }
 
-  function selectStageScoring() {
-    const key = `${activeMode}:${stage().id}`;
-    if (scoringKey === key) return;
+  function scoringForStage() {
+    const { id } = stage();
     const files = isBusan()
-      ? BUSAN_REFERENCE_FILES[stage().id.replace(/^busan-/, '')]
-      : GAME_CONFIG.referenceFiles;
-    scoring = new ScoringService(audio, files, GAME_CAL);
-    scoringKey = key;
-    refs = [];
-    stopReference();
+      ? BUSAN_REFERENCE_FILES[id.replace(/^busan-/, '')]
+      : DAEGU_REFERENCE_FILES[id];
+    if (scoring?.referenceFiles !== files) {
+      scoring = new ScoringService(audio, files, GAME_CAL);
+    }
+    return scoring;
   }
 
   function render() {
     syncBgm();
     if (view === 'home') return renderHome();
     if (view === 'title') return renderTitle();
-    if (view === 'intro') return renderIntro();
-    if (view === 'stage2Start') return renderStage2Start();
-    if (view === 'stage2Intro') return renderStage2Intro();
-    if (view === 'bonusStart') return renderStageStart(2);
-    if (view === 'bonusIntro') return renderBonusIntro();
-    if (view === 'stage3Start') return renderStageStart(3);
-    if (view === 'stage3Intro') return renderStage3Intro();
-    if (view === 'stage4Start') return renderStageStart(4);
-    if (view === 'stage4Intro') return renderStage4Intro();
+    if (view === 'stageStart') return renderStageStart();
+    if (view === 'intro') return renderNarrativeIntro();
     if (view === 'play') return renderPlay();
     if (view === 'analyzing') return renderAnalyzing();
     if (view === 'result') return renderResult();
@@ -186,7 +176,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
 
   function renderTitle() {
     app.innerHTML = `
-      <section class="screen title-screen" style="--scene-bg:url('${isBusan() ? 'assets/images/busan-stage1-start.png' : 'assets/images/stage1-start.png'}')">
+      <section class="screen title-screen" style="--scene-bg:url('${stage().startImage}')">
         <div class="title-actions dialogue-reveal">
           <p>${isBusan() ? '부산 모드 · 1~4스테이지 + 보너스 미션' : '대구 모드 · 1~4스테이지 + 보너스 미션'}</p>
           <button class="btn primary" id="beginGame">${isBusan() ? '부산 여행 시작하기' : '대구 여행 시작하기'}</button>
@@ -194,117 +184,37 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         </div>
       </section>`;
     $('#beginGame').addEventListener('click', async () => {
-      stageIndex = 0; attempt = 1; stageScores = []; wallet = 5000; result = null; refs = []; scoringKey = ''; errorMessage = '';
+      stageIndex = 0; attempt = 1; stageScores = []; wallet = 5000; result = null; errorMessage = '';
       view = 'intro'; render();
     });
     $('#titleBack').addEventListener('click', () => { view = 'home'; render(); });
   }
 
-  function renderIntro() {
-    if (isBusan()) {
-      return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
-    }
-    clearTimeout(introTypingTimer); stopTypingSound();
-    app.innerHTML = `
-      <section class="screen intro-screen" style="--scene-bg:url('assets/images/daegu-stage1-scene.png')" aria-label="대구역 장면 소개">
-        <div class="intro-dialogue dialogue-reveal">
-          <div class="intro-text" aria-live="polite">
-            <p id="introLine1" class="intro-line"></p>
-            <p id="introLine2" class="intro-line"></p>
-          </div>
-          <button class="intro-next" id="introNext" disabled aria-label="다음 화면으로">다음 <span aria-hidden="true">▶</span></button>
-        </div>
-      </section>`;
-    $('#introNext').addEventListener('click', () => {
-      clearTimeout(introTypingTimer); stopTypingSound();
-      view = 'play'; render();
-      ensureReferences().catch((error) => { errorMessage = error.message; render(); });
-    });
-    typeIntroLines();
-  }
-
-  function renderStage2Start() {
-    if (isBusan()) return renderStageStart(1);
-    app.innerHTML = `
-      <section class="screen poster-screen" style="--poster-bg:url('assets/images/daegu-stage2-start.png')" aria-label="스테이지 2 서문시장 가게 아저씨">
-        <div class="poster-actions">
-          <p><strong>STAGE 02</strong><span>서문시장 가게 아저씨</span></p>
-          <button class="btn primary" id="startStage2">시장으로 이동하기 <span aria-hidden="true">▶</span></button>
-        </div>
-      </section>`;
-    $('#startStage2').addEventListener('click', () => { view = 'stage2Intro'; render(); });
-  }
-
-  function renderStageStart(index) {
-    const selectedStage = stages[index];
+  function renderStageStart() {
+    const selectedStage = stage();
+    const isDaeguMarket = !isBusan() && stageIndex === 1;
+    const label = isDaeguMarket ? '서문시장 가게 아저씨' : selectedStage.name;
+    const startLabel = isDaeguMarket ? '시장으로 이동하기' : '이야기 시작하기';
     app.innerHTML = `
       <section class="screen poster-screen" style="--poster-bg:url('${selectedStage.startImage}')" aria-label="${selectedStage.short} 시작">
         <div class="poster-actions">
-          <p><strong>${selectedStage.short}</strong><span>${esc(selectedStage.name)}</span></p>
-          <button class="btn primary" id="startNextStage">이야기 시작하기 <span aria-hidden="true">▶</span></button>
+          <p><strong>${selectedStage.short}</strong><span>${esc(label)}</span></p>
+          <button class="btn primary" id="startNextStage">${startLabel} <span aria-hidden="true">▶</span></button>
         </div>
       </section>`;
     $('#startNextStage').addEventListener('click', () => {
-      view = index === 1 ? 'stage2Intro' : index === 2 ? 'bonusIntro' : index === 3 ? 'stage3Intro' : 'stage4Intro';
+      view = 'intro';
       render();
     });
   }
 
-  function renderStage2Intro() {
-    if (isBusan()) return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
-    clearTimeout(introTypingTimer); stopTypingSound();
-    app.innerHTML = `
-      <section class="screen intro-screen" style="--scene-bg:url('${stages[1].background}')" aria-label="서문시장 장면 소개">
-        <div class="intro-dialogue dialogue-reveal">
-          <div class="intro-text" aria-live="polite">
-            <p id="marketIntro1" class="intro-line"></p>
-            <p id="marketIntro2" class="intro-line"></p>
-            <p id="marketIntro3" class="intro-line"></p>
-          </div>
-          <button class="intro-next" id="marketIntroNext" disabled aria-label="녹음 화면으로 이동">다음 <span aria-hidden="true">▶</span></button>
-        </div>
-      </section>`;
-    $('#marketIntroNext').addEventListener('click', () => {
-      clearTimeout(introTypingTimer); stopTypingSound();
-      view = 'play'; render();
-    });
-    typeLines([
-      '친구를 만나러 가는 길, 서문시장을 지나가게 됐다.',
-      '엄마가 부탁한 반찬거리 심부름을 해볼까?',
-      '어렸을 때 자주 왔던 단골 가게 아저씨에게 말을 걸어보자!'
-    ], ['#marketIntro1', '#marketIntro2', '#marketIntro3'], '#marketIntroNext');
-  }
-
-  function renderBonusIntro() {
-    if (isBusan()) return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
-    renderNarrativeIntro(stages[2].background, '보너스 미션 · 컵볶이 값 깎기', [
-      '엄마가 준 돈은 딱 오천원. 오랜만에 컵볶이가 하나 먹고 싶은데...',
-      '어떻게 오백원만 잘 깎아볼까...?'
-    ]);
-  }
-
-  function renderStage3Intro() {
-    if (isBusan()) return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
-    renderNarrativeIntro(stages[3].background, stages[3].name, [
-      '심부름을 마치고 친구랑 만나 막창골목에 왔다.',
-      '이모님 파재래기는 너무 맛있어... 앗! 다 먹었네.',
-      '...조금만 더 달라고 해볼까?'
-    ]);
-  }
-
-  function renderStage4Intro() {
-    if (isBusan()) return renderNarrativeIntro(stage().background, stage().name, stage().introLines);
-    renderNarrativeIntro(stages[4].background, stages[4].name, [
-      '친구랑 헤어지고 야구를 보러 라이온즈 파크로 가는 길.',
-      '오랜만에 왔더니 길이 헷갈리네... 앗, 저 언니는?'
-    ]);
-  }
-
-  function renderNarrativeIntro(background, label, lines) {
+  function renderNarrativeIntro() {
+    const currentStage = stage();
+    const { background, name, introLines: lines } = currentStage;
     clearTimeout(introTypingTimer); stopTypingSound();
     const selectors = lines.map((_, index) => `#narrativeLine${index + 1}`);
     app.innerHTML = `
-      <section class="screen intro-screen narrative-screen" style="--scene-bg:url('${background}')" aria-label="${esc(label)} 장면 소개">
+      <section class="screen intro-screen" style="--scene-bg:url('${background}')" aria-label="${esc(name)} 장면 소개">
         <div class="intro-dialogue dialogue-reveal">
           <div class="intro-text" aria-live="polite">
             ${lines.map((_, index) => `<p id="narrativeLine${index + 1}" class="intro-line"></p>`).join('')}
@@ -315,16 +225,14 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     $('#narrativeNext').addEventListener('click', () => {
       clearTimeout(introTypingTimer); stopTypingSound();
       view = 'play'; render();
-      ensureReferences().catch((error) => { errorMessage = error.message; render(); });
+      const status = $('#statusMsg');
+      scoringForStage().loadReferences().catch((error) => {
+        if (!status.isConnected) return;
+        errorMessage = error.message;
+        status.textContent = errorMessage;
+      });
     });
     typeLines(lines, selectors, '#narrativeNext');
-  }
-
-  function typeIntroLines() {
-    typeLines([
-      '오랜만에 고향 대구 도착!',
-      '대구역에 내려보니 엄마가 마중을 나와계신다. 인사해볼까?'
-    ], ['#introLine1', '#introLine2'], '#introNext');
   }
 
   function typeLines(lines, selectors, buttonSelector, onComplete) {
@@ -367,7 +275,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function renderPlay() {
     const s = stage();
     app.innerHTML = `
-      <section class="screen game-scene" style="--scene-bg:url('${s.recordBackground || s.playBackground || s.background}')">
+      <section class="screen game-scene" style="--scene-bg:url('${s.recordBackground || s.background}')">
         ${header()}
         <div class="scene-content">
           <div class="story-tag">${isBusan() ? '부산' : '대구'} 모드 · ${s.short}</div>
@@ -416,7 +324,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     const requiredScore = scorePassThreshold();
     const passed = result.score >= requiredScore;
     if (!passed) { view = 'failDialogue'; return renderFailDialogue(); }
-    const reference = refs[result.refIndex]?.contour;
+    const reference = result.references[result.refIndex]?.contour;
     const nextLabels = ['스테이지 2로', '보너스 미션으로', '스테이지 3으로', '스테이지 4로', '최종 결과 보기'];
     if (stageIndex === 1 && !bonusUnlocked()) {
       nextLabels[1] = '스테이지 3으로';
@@ -469,13 +377,12 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
   function renderFailDialogue() {
     const s = stage();
-    const isBonus = stageIndex === 2;
-    const hasRetry = !isBonus && attempt < 2;
+    const isBonus = stageIndex === BONUS;
 
     playEffect(retrySound);
 
     app.innerHTML = `
-    <section class="screen result-screen game-scene" style="--scene-bg:url('${s.firstFailBackground || s.failBackground || s.background}')">
+    <section class="screen result-screen game-scene" style="--scene-bg:url('${s.failBackground || s.background}')">
       ${header()}
       <div class="intro-dialogue result-dialogue dialogue-reveal">
         <div class="intro-text" aria-live="polite">
@@ -484,9 +391,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         </div>
         ${isBonus
         ? '<button class="intro-next" id="bonusNext" disabled>스테이지 3으로 <span aria-hidden="true">▶</span></button>'
-        : hasRetry
-          ? '<button class="intro-next" id="retryBtn" disabled>재도전 <span aria-hidden="true">↻</span></button>'
-          : ''}
+        : ''}
       </div>
     </section>`;
 
@@ -498,68 +403,64 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     if (isBonus) {
       $('#bonusNext').addEventListener('click', () => {
         stageScores[stageIndex] = result.score;
-        stageIndex = 3;
-        attempt = 1;
-        result = null;
-        livePitch = [];
-        errorMessage = '';
-        view = 'stage3Start';
-        render();
+        goToStage(BONUS + 1);
       });
 
       typeLines([s.fail], ['#failReply'], '#bonusNext');
       return;
     }
 
-    if (hasRetry) {
+    typeLines([s.fail], ['#failReply'], null, () => {
+      introTypingTimer = window.setTimeout(() => {
+        if (view !== 'failDialogue') return;
+        view = 'failResult';
+        render();
+      }, 700);
+    });
+  }
+
+  function renderFailResult() {
+    const s = stage();
+    const canRetry = attempt < 2;
+    if (!canRetry && isBusan() && s.failureWallet !== undefined) wallet = s.failureWallet;
+    const message = canRetry
+      ? (s.retry || '대사를 한 번 더 말해보세요.')
+      : (isBusan() ? (s.failureEnding || '') : '두 번 도전했어요. 다음에 다시 도전해봐요!');
+    app.innerHTML = `
+      <section class="screen poster-screen" style="--poster-bg:url('${s.failResultImage}')" aria-label="${s.short} 실패 결과">
+        <div class="poster-actions result-actions">
+          <p><strong>${s.short} · ${result.score}점</strong><span>${esc(message)}</span></p>
+          ${canRetry
+            ? '<button class="btn" id="retryBtn">재도전 <span aria-hidden="true">↻</span></button>'
+            : '<button class="btn" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>'}
+        </div>
+      </section>`;
+    retrySound.pause();
+    retrySound.currentTime = 0;
+    playEffect(failSound);
+    if (canRetry) {
       $('#retryBtn').addEventListener('click', () => {
-        attempt = 2;
+        attempt += 1;
         result = null;
         errorMessage = '';
         livePitch = [];
         view = 'play';
         render();
       });
-
-      typeLines([s.fail], ['#failReply'], '#retryBtn');
     } else {
-      typeLines([s.fail], ['#failReply'], null, () => {
-        introTypingTimer = window.setTimeout(() => {
-          if (view !== 'failDialogue') return;
-          view = 'failResult';
-          render();
-        }, 700);
-      });
+      $('#homeBtn').addEventListener('click', restart);
     }
-  }
-
-  function renderFailResult() {
-    if (isBusan() && stage().failureWallet !== undefined) wallet = stage().failureWallet;
-    const image = stage().failResultImage;
-    app.innerHTML = `
-      <section class="screen poster-screen" style="--poster-bg:url('${image}')" aria-label="${stage().short} 결과">
-        <div class="poster-actions result-actions">
-          <p><strong>${stage().short} · ${result.score}점</strong><span>${isBusan() ? esc(stage().failureEnding || '') : '두 번 도전했어요. 다음에 다시 도전해봐요!'}</span></p>
-          <button class="btn" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
-        </div>
-      </section>`;
-    retrySound.pause();
-    retrySound.currentTime = 0;
-    playEffect(failSound);
-    $('#homeBtn').addEventListener('click', restart);
   }
 
   function renderComplete() {
     const completedScores = stageScores.filter(Number.isFinite);
     const average = Math.round(completedScores.reduce((sum, score) => sum + score, 0) / completedScores.length);
-    const bonusPassed = stageScores[2] >= 85;
+    const bonusPassed = stageScores[BONUS] >= BONUS_PASS_SCORE;
     const rankImage = isBusan()
-      ? (bonusPassed ? 'busan-stage4-success-king.png' : 'busan-stage4-success-master.png')
-      : (average >= 90 ? 'assets/images/daegu-stage4-master.png'
-        : average >= 85 ? 'assets/images/daegu-stage3-result.png' : 'assets/images/daegu-stage4-result.png');
-    const image = isBusan() ? 'assets/images/' + rankImage : rankImage;
+      ? (bonusPassed ? 'b_s4_success_result2.png' : 'b_s4_success_result1.png')
+      : (bonusPassed ? 'd_s4_success_result2.png' : 'd_s4_sucess_result1.png');
     app.innerHTML = `
-      <section class="screen poster-screen" style="--poster-bg:url('${image}')" aria-label="${isBusan() ? '부산' : '대구'} 미션 최종 결과">
+      <section class="screen poster-screen" style="--poster-bg:url('assets/images/${rankImage}')" aria-label="${isBusan() ? '부산' : '대구'} 미션 최종 결과">
         <div class="poster-actions">
           <p><strong>${isBusan() ? '부산 여정 완료 · ' + wallet.toLocaleString('ko-KR') + '원 남음' : '전체 평균 ' + average + '점'}</strong><span>${isBusan() ? (bonusPassed ? '보너스 통과 · 부산 사투리의 지배자, 부산의 아들!' : '보너스 미통과 · 부산 사투리의 달인, 당신을 토박이로 인정합니다') : '대구 여정 점수 · ' + stageScores.map((score, index) => Number.isFinite(score) ? `${stages[index].short} ${score}점` : null).filter(Boolean).join(' · ')}</span></p>
           <button class="btn primary" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
@@ -574,42 +475,59 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     if (isBusan()) wallet += stage().walletChange ?? 0;
     if (stageIndex === stages.length - 1) {
       view = 'complete';
-    } else {
-      const nextIndex = stageIndex === 1
-        ? (bonusUnlocked() ? BONUS : 3)
-        : stageIndex + 1;
-      const nextViews = ['stage2Start', isBusan() ? 'bonusStart' : 'bonusIntro', 'stage3Start', 'stage4Start'];
-      stageIndex = nextIndex; attempt = 1; result = null; livePitch = []; errorMessage = '';
-      view = nextViews[nextIndex - 1];
+      render();
+      return;
     }
-    render();
-    if (view === 'play') ensureReferences().catch((error) => { errorMessage = error.message; render(); });
+    const nextIndex = stageIndex === 1 && !bonusUnlocked() ? BONUS + 1 : stageIndex + 1;
+    goToStage(nextIndex);
   }
-function bonusUnlocked() {
+
+  function goToStage(index) {
+    stageIndex = index;
+    attempt = 1;
+    result = null;
+    livePitch = [];
+    errorMessage = '';
+    view = 'stageStart';
+    render();
+  }
+
+  function bonusUnlocked() {
     return (
       (stageScores[0] ?? 0) >= BONUS_UNLOCK_SCORE &&
       (stageScores[1] ?? 0) >= BONUS_UNLOCK_SCORE
     );
   }
-  async function ensureReferences() {
-    selectStageScoring();
-    if (refs.length) return refs;
-    refs = await scoring.loadReferences();
-    return refs;
-  }
-
-  async function playReference() {
+  async function playReference(event) {
+    if (recording || countdownValue > 0) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    stopReference();
     try {
-      stopReference();
-      await ensureReferences();
-      referenceSource = await audio.playBuffer(refs[0].buffer);
-      const button = $('#listenRef');
-      if (button) button.textContent = '♫ 기준 음성 재생 중';
-      referenceSource.onended = () => { referenceSource = null; if (button?.isConnected) button.textContent = '▶ 기준 음성 듣기'; };
-      referenceSource.start();
+      const stageScoring = scoringForStage();
+      const gainDb = stage().referencePlaybackGainDb;
+      const buffer = isBusan()
+        ? (await stageScoring.loadReferences())[0].buffer
+        : await audio.loadBuffer(stageScoring.referenceFiles[DAEGU_PREVIEW_SPEAKER - 1]);
+      if (!button.isConnected) return;
+      const source = await audio.playBuffer(buffer, gainDb);
+      if (!button.isConnected) {
+        source.stop();
+        return;
+      }
+      referenceSource = source;
+      button.textContent = '♫ 기준 음성 재생 중';
+      source.addEventListener('ended', () => {
+        if (referenceSource !== source) return;
+        referenceSource = null;
+        button.textContent = '▶ 기준 음성 듣기';
+      }, { once: true });
     } catch (error) {
+      if (!button.isConnected) return;
       errorMessage = error.message;
-      const status = $('#statusMsg'); if (status) status.textContent = errorMessage;
+      $('#statusMsg').textContent = errorMessage;
+    } finally {
+      button.disabled = false;
     }
   }
 
@@ -728,18 +646,21 @@ function bonusUnlocked() {
     recording = false;
     if (recordTimer) window.clearTimeout(recordTimer);
     recordTimer = null;
+    const stageScoring = scoringForStage();
     view = 'analyzing'; render();
+    const analyzingScreen = app.firstElementChild;
     try {
       const blob = await audio.stopRecording();
       if (!blob.size) throw new Error('녹음 데이터가 비어 있어요. 마이크 권한과 입력 장치를 확인한 뒤 다시 시도해주세요.');
-      const scored = await scoring.scoreBlob(blob);
-      refs = scored.references;
-      result = { ...scored };
+      const scored = await stageScoring.scoreBlob(blob);
+      if (!analyzingScreen.isConnected) return;
+      result = scored;
       if (scored.score >= scorePassThreshold() || attempt >= 2 || stageIndex === BONUS) {
         stageScores[stageIndex] = scored.score;
       }
       view = 'result'; render();
     } catch (error) {
+      if (!analyzingScreen.isConnected) return;
       errorMessage = error.message || '음성을 분석하지 못했습니다.';
       view = 'play'; render();
       const status = $('#statusMsg'); if (status) status.textContent = `${errorMessage} 녹음을 다시 시작할 수 있어요.`;

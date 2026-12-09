@@ -35,9 +35,9 @@ py -m http.server 8000
 
 랭킹 저장은 포함하지 않았습니다.
 
-## 기준 음성 주의
+## 기준 음성
 
-대구 모드는 `assets/audio/references/benchmark1.m4a`부터 `benchmark3.m4a`까지의 임시 기준 음성을 사용합니다. 대구 스테이지 대사와 일치하는지 확인되지 않았으므로 점수는 기술 시연용입니다. 부산 모드는 `assets/audio/references/busan/`의 대사별 4명 기준 음성을 사용합니다. 원본 파일의 `_01`~`_05` suffix는 각각 스테이지 1, 스테이지 2, 보너스, 스테이지 3, 스테이지 4에 대응합니다. `assets/audio/validation/seoul1.m4a`는 비목표 억양 검증 자료이며 게임 기준에는 사용하지 않습니다.
+대구 모드의 기준 음성 듣기는 `assets/audio/references/daegu/`에서 해당 스테이지의 `speaker3`를 재생합니다. 채점은 해당 스테이지의 `speaker1`부터 `speaker4`까지 비교해 사용자 녹음에 가장 가까운 음성을 기준으로 계산합니다. 부산 모드는 `assets/audio/references/busan/`의 대사별 4명 기준 음성을 사용합니다. 부산 원본 파일의 `_01`~`_05` suffix는 각각 스테이지 1, 2, 보너스, 3, 4에 대응합니다. `assets/audio/validation/seoul1.m4a`는 비목표 억양 검증 자료로 보관합니다.
 
 스테이지 1 인트로는 요청된 문장을 타자 효과로 보여준 뒤 우하단 `다음` 버튼으로 녹음 화면에 진입합니다. 평가용 음성 샘플 파일은 `assets/audio/evaluation/`에 보관되어 있지만 게임 화면에는 노출하지 않습니다.
 

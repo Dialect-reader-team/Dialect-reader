@@ -368,7 +368,7 @@ document.addEventListener('keydown', handleIntroEnter);
         </div>
         <div class="result-layout"><section class="dialogue-panel dialogue-reveal">
           <div class="eyebrow">${esc(s.short)} RESULT</div>
-          <div class="result-card"><div><div class="score">${result.score}<small>점</small></div><p class="small">기준선 ${requiredScore}점 · 억양 흐름 유사도${isBusan() && s.rewardLabel ? '<br>' + esc(s.rewardLabel) : ''}</p></div><div class="badge ${passed ? 'pass' : 'fail'}">${passed ? '통과' : '재도전 필요'}</div></div>
+          <div class="result-card"><div><div class="score">${result.score}<small>점</small></div><p class="small">기준선 ${requiredScore}점 · 억양 흐름 유사도</p></div><div class="badge ${passed ? 'pass' : 'fail'}">${passed ? '통과' : '재도전 필요'}</div></div>
           <div class="control-row" style="margin-top:18px">
             <button class="btn primary" id="continueBtn">${nextLabels[stageIndex]} <span aria-hidden="true">▶</span></button>
           </div>

@@ -1,6 +1,5 @@
 export const GAME_CONFIG = {
   passScore: 75,
-  bonusAverageScore: 85,
   calibration: { ...window.REVISED.GAME_CAL, passScore: 75 }
 };
 
@@ -41,7 +40,7 @@ export const STAGES = [
       '엄마가 부탁한 반찬거리 심부름을 해볼까?',
       '어렸을 때 자주 왔던 단골 가게 아저씨에게 말을 걸어보자!'
     ],
-    line: '아이씨! 억시 오랜만입니더 요 오그락지랑 정구지 얼만교?',
+    line: '아이씨! 억시 오랜만입니더\n요 오그락지랑 정구지 얼만교?',
     setup: '서문시장 반찬가게에 도착했다. 오그락지와 정구지 가격을 물어보자.',
     success: '맞나? 오처넌만 도.',
     fail: '야가 야가 서울가드만 고마 말투가 서울아가씨가 다됐네 간지럽구로.',
@@ -61,7 +60,7 @@ export const STAGES = [
       '엄마가 준 돈은 딱 오천원. 오랜만에 컵볶이가 하나 먹고 싶은데...',
       '어떻게 오백원만 잘 깎아볼까...?'
     ],
-    line: '아이 지끼미 와이리 비싸짔는교~ 오백원만 깎아주소.',
+    line: '아이 지끼미 와이리 비싸짓는교\n오백원만 깎아주소',
     setup: '엄마가 준 오천원으로 컵볶이를 사려 한다. 오백원만 깎아 달라고 부탁해보자.',
     success: '마 내 기분이다 여 오백원!',
     fail: '야가 뭐라는기고 오그락지가 나온나~카면 뚝딱거리고 나오는줄아나 내 이거 팔아가 고마 인건비도 안나온다.',
@@ -103,7 +102,7 @@ export const STAGES = [
       '친구랑 헤어지고 야구를 보러 라이온즈 파크로 가는 길.',
       '오랜만에 왔더니 길이 헷갈리네... 앗, 저 언니는?'
     ],
-    line: '어 언니야! 내다! 여 야구장 갈라믄 어디로 가야되는지 아나?',
+    line: '어 언니야! 내다! 여 야구장 갈라믄\n어데로 가야되는지 아나?',
     setup: '라이온즈 파크로 가는 길을 헷갈렸다. 지나가던 언니에게 길을 물어보자.',
     success: '내도 짐 야구장 간다 따라온나',
     fail: '? 사람 잘못보셨고요, 저 교회다녀요',
@@ -143,11 +142,14 @@ export const BUSAN_STAGES = [
     successBackground: 'assets/images/b_s1_success.png',
     failBackground: 'assets/images/b_s1_fail.png',
     failResultImage: 'assets/images/b_s1_fail_result.png',
-    introLines: ['부산역에 도착해 택시를 탔다.', '기사님께 목적지를 말씀드려보자!'],
+    introLines: [
+      '드디어 부산에 도착! 자갈치 시장으로 가기 위해 택시를 탔다.',
+      '...여긴가? 이쯤에서 세워달라고 해보자.'
+    ],
     line: '아이씨예~ 여 좀 널짜주이소',
     setup: '부산역에서 택시를 탔다. 기사님께 목적지를 말해보자.',
     success: '알것십니더 삼처넌만 주이소',
-    fail: '서울아가? 내 특별히 오처넌만 주이소.',
+    fail: '서울아가? 내 특별히 오처넌만 받것소.',
     failureEnding: '돈을 다 썼다…',
     rewardLabel: '택시비 −3,000원',
     walletChange: -3000,
@@ -164,7 +166,10 @@ export const BUSAN_STAGES = [
     successBackground: 'assets/images/b_s2_success.png',
     failBackground: 'assets/images/b_s2_fail.png',
     failResultImage: 'assets/images/b_s2_fail_result.png',
-    introLines: ['자갈치시장에 도착했다.', '찌지미 가격을 물어보자!'],
+    introLines: [
+      '자갈치시장에 들어서니 맛있는 것이 한가득...',
+      '정말 맛있어 보이는 전집을 발견했다! 얼말까?'
+    ],
     line: '계십니까 이 찌지미 얼마라예?',
     setup: '자갈치시장 아지매께 찌지미 가격을 여쭤보자.',
     success: '이처넌! 데파주까?',
@@ -184,7 +189,10 @@ export const BUSAN_STAGES = [
     recordBackground: 'assets/images/b_sb_scene_rec.png',
     successBackground: 'assets/images/b_sb_success.png',
     failBackground: 'assets/images/b_sb_fail.png',
-    introLines: ['찌지미를 조금 더 싸게 살 수 있을까?', '누님께 오백 원만 깎아달라고 해보자!'],
+    introLines: [
+      '남은 돈은 딱 2000원! 부산시장에서 어묵을 못 먹고 갈 순 없는데...',
+      '어떻게 오뎅값 오백원만 깎아볼 수 없을까...?'
+    ],
     line: '아이 누님요 오백원만 쪼매 깎아주이소',
     setup: '자갈치시장 아지매께 오백 원만 깎아달라고 부탁해보자.',
     success: '머스마가 애살이 많네~ 그라믄 그라까?',
@@ -203,7 +211,10 @@ export const BUSAN_STAGES = [
     successBackground: 'assets/images/b_s3_success.png',
     failBackground: 'assets/images/b_s3_fail.png',
     failResultImage: 'assets/images/b_s3_fail_result.png',
-    introLines: ['돼지국밥집에 들렀다.', '사장님께 다데기를 조금 더 부탁해보자!'],
+    introLines: [
+      '부산하면 돼지국밥! 뜨끈한 돼지국밥이 나왔다.',
+      '앗, 양념장이 모자라. 더 달라고 해보자.'
+    ],
     line: '사장님 여 다데기 쫌만 더 주이소',
     setup: '돼지국밥집 사장님께 다데기를 조금 더 부탁해보자.',
     success: '오야 내 지금 간다이',
@@ -221,7 +232,10 @@ export const BUSAN_STAGES = [
     background: 'assets/images/b_s4_scene.png',
     successBackground: 'assets/images/b_s4_success.png',
     failResultImage: 'assets/images/b_s4_fail_result.png',
-    introLines: ['사직야구장에서 경기를 보게 됐다.', '옆자리 아재께 음료가 괜찮은지 물어보자!'],
+    introLines: [
+      '부산에 온 최종 목적... 사직구장에 왔다.',
+      '뭘 마시면 좋을까? 옆자리 아저씨께 여쭤보자.'
+    ],
     line: '행님요 여 블루베리스무디 개안습니까?',
     setup: '사직야구장 옆자리 아재께 블루베리스무디가 괜찮은지 물어보자.',
     success: '어어어 영 파이다 내 미숫가리 가 왔는데 그기나 쪼매 태아주까?',

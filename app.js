@@ -11,9 +11,13 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   const GAME_CAL = GAME_CONFIG.calibration;
   const BONUS = 2;
   const PASS_SCORE = GAME_CONFIG.passScore ?? GAME_CAL.passScore ?? 75;
-  const BONUS_UNLOCK_SCORE = GAME_CONFIG.bonusAverageScore ?? 85;
+  const BONUS_ENTRY_FAILURE_LIMIT = 2;
+  const BONUS_FAILURE_DISCOUNT = 2;
   const BONUS_PASS_SCORE = GAME_CONFIG.bonusPassScore ?? 85;
   const DAEGU_PREVIEW_SPEAKER = 3;
+  const REFERENCE_PLAYBACK_BOOST_DB = 20 * Math.log10(2);
+  // countdown.mp3에서 마지막 시작음이 들리기 시작하는 지점입니다.
+  const COUNTDOWN_START_CUE_SECONDS = 3.05;
   const passScoreFor = (index) =>
     index === BONUS ? BONUS_PASS_SCORE : PASS_SCORE;
   const audio = new AudioService();
@@ -111,9 +115,8 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
 
   let view = 'home';
   let stageIndex = 0;
-  let attempt = 1;
-  let stageScores = [];
-  let wallet = 5000;
+  let stageFailures = stages.map(() => 0);
+  let bonusOutcome = 'skipped';
   let result = null;
   let referenceSource = null;
   let recording = false;
@@ -121,15 +124,17 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   let countdownValue = 0;
   let livePitch = [];
   let recordTimer = null;
-  let countdownTimer = null;
+  let countdownFrame = null;
   let recordingRequestId = 0;
   let recordingStartedAt = 0;
   let errorMessage = '';
   let introTypingTimer = null;
+  let handleDialogueKey = null;
 
   const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const stage = () => stages[stageIndex];
   const isBusan = () => activeMode === 'busan';
+  const earlyFailures = () => stageFailures[0] + stageFailures[1];
   const scorePassThreshold = () => isBusan()
     ? stage().passScore ?? (stageIndex === BONUS ? BONUS_PASS_SCORE : PASS_SCORE)
     : passScoreFor(stageIndex);
@@ -137,8 +142,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function selectMode(mode) {
     activeMode = mode;
     stages = mode === 'busan' ? BUSAN_STAGES : STAGES;
-    stageIndex = 0; attempt = 1; stageScores = []; wallet = 5000;
-    result = null; livePitch = []; errorMessage = '';
+    resetJourney();
     view = 'title';
     render();
   }
@@ -155,6 +159,9 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   }
 
   function render() {
+    window.clearTimeout(introTypingTimer);
+    stopTypingSound();
+    handleDialogueKey = null;
     syncBgm();
     if (view === 'home') return renderHome();
     if (view === 'title') return renderTitle();
@@ -190,8 +197,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
           <button class="btn" id="titleBack">돌아가기</button>
         </div>
       </section>`;
-    $('#beginGame').addEventListener('click', async () => {
-      stageIndex = 0; attempt = 1; stageScores = []; wallet = 5000; result = null; errorMessage = '';
+    $('#beginGame').addEventListener('click', () => {
       view = 'intro'; render();
     });
     $('#titleBack').addEventListener('click', () => { view = 'home'; render(); });
@@ -218,7 +224,6 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
   function renderNarrativeIntro() {
     const currentStage = stage();
     const { background, name, introLines: lines } = currentStage;
-    clearTimeout(introTypingTimer); stopTypingSound();
     const selectors = lines.map((_, index) => `#narrativeLine${index + 1}`);
     app.innerHTML = `
       <section class="screen intro-screen" style="--scene-bg:url('${background}')" aria-label="${esc(name)} 장면 소개">
@@ -229,75 +234,76 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
           <button class="intro-next" id="narrativeNext" disabled aria-label="녹음 화면으로 이동">다음 <span aria-hidden="true">▶</span></button>
         </div>
       </section>`;
-  const nextButton = $('#narrativeNext');
+    $('#narrativeNext').addEventListener('click', () => {
+      view = 'play';
+      render();
 
-function goToPlay() {
-  if (nextButton.disabled) return;
-
-  document.removeEventListener('keydown', handleIntroEnter);
-  clearTimeout(introTypingTimer);
-  stopTypingSound();
-  view = 'play';
-  render();
-
-  const status = $('#statusMsg');
-  scoringForStage().loadReferences().catch((error) => {
-    if (!status.isConnected) return;
-    errorMessage = error.message;
-    status.textContent = errorMessage;
-  });
-}
-
-function handleIntroEnter(event) {
-  if (event.key !== 'Enter' || event.repeat || nextButton.disabled) return;
-
-  event.preventDefault();
-  goToPlay();
-}
-
-nextButton.addEventListener('click', goToPlay);
-document.addEventListener('keydown', handleIntroEnter);
+      const status = $('#statusMsg');
+      scoringForStage().loadReferences().catch((error) => {
+        if (!status.isConnected) return;
+        errorMessage = error.message;
+        status.textContent = errorMessage;
+      });
+    });
     typeLines(lines, selectors, '#narrativeNext');
   }
 
-  function typeLines(lines, selectors, buttonSelector, onComplete) {
-    const expectedView = view;
+  function typeLines(lines, selectors, buttonSelector) {
     const elements = selectors.map((selector) => $(selector));
+    const nextButton = $(buttonSelector);
+    const characters = lines.map((line) => Array.from(line));
     let lineIndex = 0;
     let charIndex = 0;
-    const typeNext = () => {
-      if (view !== expectedView) { stopTypingSound(); return; }
-      const chars = Array.from(lines[lineIndex]);
+
+    function finishTyping() {
+      window.clearTimeout(introTypingTimer);
+      stopTypingSound();
+      elements.forEach((element, index) => { element.textContent = lines[index]; });
+      elements.at(-1).classList.add('done');
+      nextButton.disabled = false;
+      nextButton.classList.add('ready');
+    }
+
+    handleDialogueKey = (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      const focusedButton = event.target?.closest?.('button');
+      if (focusedButton && focusedButton !== nextButton) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (nextButton.disabled) finishTyping();
+      else nextButton.click();
+    };
+
+    function typeNext() {
+      const chars = characters[lineIndex];
       if (charIndex < chars.length) {
         startTypingSound();
         elements[lineIndex].textContent += chars[charIndex++];
         introTypingTimer = window.setTimeout(typeNext, 48);
       } else if (lineIndex < lines.length - 1) {
-        lineIndex++; charIndex = 0;
+        lineIndex++;
+        charIndex = 0;
         introTypingTimer = window.setTimeout(typeNext, 220);
       } else {
-        stopTypingSound();
-        elements[lineIndex].classList.add('done');
-        if (buttonSelector) {
-          $(buttonSelector).disabled = false;
-          $(buttonSelector).classList.add('ready');
-        }
-        if (onComplete) onComplete();
+        finishTyping();
       }
-    };
+    }
     typeNext();
   }
 
- function header() {
-  return `<header class="hud">
-    <div class="hud-left"><button class="back-btn" id="leaveGame">← 나가기</button><span class="stage-chip"><span class="stage-chip-text">${stage().short}</span></span></div>
-    <div class="progress-track" aria-label="${stages.length}개 미션 중 ${stageIndex + 1}번째">${stages.map((_, index) => `<span class="${index <= stageIndex ? 'on' : ''}"></span>`).join('')}</div>
-    <span class="pill">재도전 ${attempt}/2</span>
-  </header>`;
-}
+  function header() {
+    const { failures } = failureTotals();
+    return `<header class="hud">
+      <div class="hud-left"><button class="back-btn" id="leaveGame">← 나가기</button><span class="stage-chip"><span class="stage-chip-text">${stage().short}</span></span></div>
+      <div class="progress-track" aria-label="${stages.length}개 미션 중 ${stageIndex + 1}번째">${stages.map((_, index) => `<span class="${index <= stageIndex ? 'on' : ''}"></span>`).join('')}</div>
+      <span class="pill">누적 실패 ${failures}회</span>
+    </header>`;
+  }
 
   function renderPlay() {
     const s = stage();
+    const recordingInProgress = recording || countdownValue > 0;
     app.innerHTML = `
       <section class="screen game-scene" style="--scene-bg:url('${s.recordBackground || s.background}')">
         ${header()}
@@ -311,8 +317,8 @@ document.addEventListener('keydown', handleIntroEnter);
             <div class="speaker">내 대사</div>
             <p class="player-line">“${esc(s.line)}”</p>
         <div class="control-row">
-        <button class="btn" id="listenRef">▶ 기준 음성 듣기</button>
-        <button class="btn primary" id="recordBtn">● 녹음하기</button>
+        <button class="btn" id="listenRef" ${recordingInProgress ? 'disabled' : ''}>▶ 기준 음성 듣기</button>
+        <button class="btn primary" id="recordBtn" ${recordingInProgress ? 'disabled' : ''}>● 녹음하기</button>
         <button class="btn" id="stopRecordBtn" ${recording ? '' : 'disabled'}>■ 녹음 중지</button>
             </div>
             </div>
@@ -415,9 +421,7 @@ document.addEventListener('keydown', handleIntroEnter);
           <div class="speaker">${isBusan() ? esc(s.actor) : '현지인'}</div>
           <p id="failReply" class="intro-line"></p>
         </div>
-        ${isBonus
-        ? '<button class="intro-next" id="bonusNext" disabled>스테이지 3으로 <span aria-hidden="true">▶</span></button>'
-        : ''}
+        <button class="intro-next" id="failNext" disabled>다음 <span aria-hidden="true">▶</span></button>
       </div>
     </section>`;
 
@@ -426,69 +430,77 @@ document.addEventListener('keydown', handleIntroEnter);
       render();
     });
 
-    if (isBonus) {
-      $('#bonusNext').addEventListener('click', () => {
-        stageScores[stageIndex] = result.score;
+    $('#failNext').addEventListener('click', () => {
+      if (isBonus) {
         goToStage(BONUS + 1);
-      });
-
-      typeLines([s.fail], ['#failReply'], '#bonusNext');
-      return;
-    }
-
-    typeLines([s.fail], ['#failReply'], null, () => {
-      introTypingTimer = window.setTimeout(() => {
-        if (view !== 'failDialogue') return;
-        view = 'failResult';
-        render();
-      }, 700);
+        return;
+      }
+      view = 'failResult';
+      render();
     });
+    typeLines([s.fail], ['#failReply'], '#failNext');
   }
 
   function renderFailResult() {
     const s = stage();
-    const canRetry = attempt < 2;
-    if (!canRetry && isBusan() && s.failureWallet !== undefined) wallet = s.failureWallet;
-    const message = canRetry
-      ? (s.retry || '대사를 한 번 더 말해보세요.')
-      : (isBusan() ? (s.failureEnding || '') : '두 번 도전했어요. 다음에 다시 도전해봐요!');
+    const message = s.retry || '대사를 한 번 더 말해보세요.';
     app.innerHTML = `
       <section class="screen poster-screen" style="--poster-bg:url('${s.failResultImage}')" aria-label="${s.short} 실패 결과">
         <div class="poster-actions result-actions">
           <p><strong>${s.short} · ${result.score}점</strong><span>${esc(message)}</span></p>
-          ${canRetry
-            ? '<button class="btn" id="retryBtn">재도전 <span aria-hidden="true">↻</span></button>'
-            : '<button class="btn" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>'}
+          <div class="failure-actions">
+            <button class="btn" id="retryBtn">재도전 <span aria-hidden="true">↻</span></button>
+            <button class="btn" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
+          </div>
         </div>
       </section>`;
     retrySound.pause();
     retrySound.currentTime = 0;
     playEffect(failSound);
-    if (canRetry) {
-      $('#retryBtn').addEventListener('click', () => {
-        attempt += 1;
-        result = null;
-        errorMessage = '';
-        livePitch = [];
-        view = 'play';
-        render();
-      });
-    } else {
-      $('#homeBtn').addEventListener('click', restart);
-    }
+    $('#retryBtn').addEventListener('click', () => {
+      result = null;
+      errorMessage = '';
+      livePitch = [];
+      view = 'play';
+      render();
+    });
+    $('#homeBtn').addEventListener('click', restart);
+  }
+
+  function completionImage(failures) {
+    if (failures >= 8) return stages[0].failResultImage;
+    if (failures >= 6) return stages[1].failResultImage;
+    if (failures >= 4) return stages[BONUS + 1].failResultImage;
+
+    const prefix = isBusan() ? 'b' : 'd';
+    const rank = failures <= 2 ? 2 : 1;
+    return `assets/images/${prefix}_s4_success_result${rank}.png`;
+  }
+
+  function failureTotals() {
+    const bonusPassed = bonusOutcome === 'passed';
+    const deduction = bonusPassed ? Math.min(BONUS_FAILURE_DISCOUNT, earlyFailures()) : 0;
+    const failures = stageFailures.reduce((total, count) => total + count, 0) - deduction;
+    return { failures, deduction };
   }
 
   function renderComplete() {
-    const completedScores = stageScores.filter(Number.isFinite);
-    const average = Math.round(completedScores.reduce((sum, score) => sum + score, 0) / completedScores.length);
-    const bonusPassed = stageScores[BONUS] >= BONUS_PASS_SCORE;
-    const rankImage = isBusan()
-      ? (bonusPassed ? 'b_s4_success_result2.png' : 'b_s4_success_result1.png')
-      : (bonusPassed ? 'd_s4_success_result2.png' : 'd_s4_sucess_result1.png');
+    const region = isBusan() ? '부산' : '대구';
+    const regularFailures = stageFailures.filter((_, index) => index !== BONUS);
+    const { failures, deduction } = failureTotals();
+    const bonusStatus = { passed: '통과', failed: '미통과', skipped: '미진입' }[bonusOutcome];
+    const deductionText = bonusOutcome === 'passed' && deduction < BONUS_FAILURE_DISCOUNT
+      ? `최대 ${BONUS_FAILURE_DISCOUNT}회 차감 (적용 ${deduction}회)`
+      : `${deduction}회 차감`;
+    const stageSummary = regularFailures.map((count, index) => `스테이지 ${index + 1} 실패 ${count}회`).join(' · ');
     app.innerHTML = `
-      <section class="screen poster-screen" style="--poster-bg:url('assets/images/${rankImage}')" aria-label="${isBusan() ? '부산' : '대구'} 미션 최종 결과">
-        <div class="poster-actions">
-          <p><strong>${isBusan() ? '부산 여정 완료' : '전체 평균 ' + average + '점'}</strong><span>${isBusan() ? (bonusPassed ? '보너스 통과 · 부산 사투리의 지배자, 부산의 아들!' : '보너스 미통과 · 부산 사투리의 달인, 당신을 토박이로 인정합니다') : '대구 여정 점수 · ' + stageScores.map((score, index) => Number.isFinite(score) ? `${stages[index].short} ${score}점` : null).filter(Boolean).join(' · ')}</span></p>
+      <section class="screen poster-screen" style="--poster-bg:url('${completionImage(failures)}')" aria-label="${region} 미션 최종 결과">
+        <div class="poster-actions complete-actions">
+          <p>
+            <strong>${region} 여정 완료 · 총 실패 카운트 ${failures}회</strong>
+            <span>보너스 ${bonusStatus} · ${deductionText}</span>
+            <span>${stageSummary}</span>
+          </p>
           <button class="btn primary" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
         </div>
       </section>`;
@@ -497,8 +509,6 @@ document.addEventListener('keydown', handleIntroEnter);
   }
 
   function continueAfterPass() {
-    stageScores[stageIndex] = result.score;
-    if (isBusan()) wallet += stage().walletChange ?? 0;
     if (stageIndex === stages.length - 1) {
       view = 'complete';
       render();
@@ -510,7 +520,6 @@ document.addEventListener('keydown', handleIntroEnter);
 
   function goToStage(index) {
     stageIndex = index;
-    attempt = 1;
     result = null;
     livePitch = [];
     errorMessage = '';
@@ -519,10 +528,7 @@ document.addEventListener('keydown', handleIntroEnter);
   }
 
   function bonusUnlocked() {
-    return (
-      (stageScores[0] ?? 0) >= BONUS_UNLOCK_SCORE &&
-      (stageScores[1] ?? 0) >= BONUS_UNLOCK_SCORE
-    );
+    return earlyFailures() <= BONUS_ENTRY_FAILURE_LIMIT;
   }
   async function playReference(event) {
     if (recording || countdownValue > 0) return;
@@ -531,7 +537,7 @@ document.addEventListener('keydown', handleIntroEnter);
     stopReference();
     try {
       const stageScoring = scoringForStage();
-      const gainDb = stage().referencePlaybackGainDb;
+      const gainDb = (stage().referencePlaybackGainDb ?? 0) + REFERENCE_PLAYBACK_BOOST_DB;
       const buffer = isBusan()
         ? (await stageScoring.loadReferences())[0].buffer
         : await audio.loadBuffer(stageScoring.referenceFiles[DAEGU_PREVIEW_SPEAKER - 1]);
@@ -562,28 +568,32 @@ document.addEventListener('keydown', handleIntroEnter);
     referenceSource = null;
   }
 
-  async function requestRecording() {
-    if (recording) return;
+  async function requestRecording(event) {
+    if (recording || countdownValue > 0) return;
+    const button = event.currentTarget;
+    button.disabled = true;
     const requestId = ++recordingRequestId;
     errorMessage = '';
     try {
       // 마이크 권한부터 요청합니다. 기준 음성 로딩은 녹음 시작을 막지 않습니다.
       await audio.requestMicrophone();
-      if (requestId !== recordingRequestId) { audio.cancelRecording(); return; }
-      startCountdown();
+      if (requestId !== recordingRequestId) return;
+      startCountdown(requestId);
     } catch (error) {
+      if (requestId !== recordingRequestId) return;
       errorMessage = !navigator.mediaDevices?.getUserMedia
         ? '이 브라우저는 마이크 녹음을 지원하지 않습니다. Chrome 또는 Edge에서 localhost로 열어주세요.'
         : error.name === 'NotAllowedError' ? '마이크 권한이 필요합니다. 브라우저 주소창의 권한을 허용하고 다시 눌러주세요.'
           : error.message || '마이크를 시작하지 못했습니다.';
       const status = $('#statusMsg'); if (status) status.textContent = errorMessage;
       audio.cancelRecording();
+    } finally {
+      button.disabled = false;
     }
   }
 
-  function startCountdown() {
+  function startCountdown(requestId) {
     stopReference();
-    if (countdownTimer) window.clearTimeout(countdownTimer);
 
     recordingSeconds = Math.min(
       8,
@@ -593,49 +603,34 @@ document.addEventListener('keydown', handleIntroEnter);
     countdownValue = 3;
     render();
 
-    let soundEnded = false;
-    let numbersEnded = false;
-
-    const beginWhenReady = () => {
-      if (!soundEnded || !numbersEnded) return;
-      if (view !== 'play' || !audio.stream) return;
-
-      countdownSound.onended = null;
-      countdownValue = 0;
-      render();
-      beginRecording();
-    };
-
-    countdownSound.pause();
+    let silentStart = null;
     countdownSound.currentTime = 0;
-    countdownSound.onended = () => {
-      soundEnded = true;
-      beginWhenReady();
-    };
     countdownSound.play().catch((error) => {
+      if (requestId !== recordingRequestId) return;
       console.warn('카운트다운 소리를 재생하지 못했습니다.', error);
-      soundEnded = true;
-      beginWhenReady();
+      silentStart = performance.now();
     });
 
-    const tick = () => {
-      if (view !== 'play' || !audio.stream) {
-        countdownSound.pause();
-        countdownSound.onended = null;
+    function tick(now) {
+      if (requestId !== recordingRequestId) return;
+      const elapsed = silentStart === null ? countdownSound.currentTime : (now - silentStart) / 1000;
+      const remaining = COUNTDOWN_START_CUE_SECONDS - elapsed;
+      if (remaining <= 0) {
+        countdownFrame = null;
+        countdownValue = 0;
+        beginRecording();
         return;
       }
 
-      if (countdownValue > 1) {
-        countdownValue--;
+      const nextValue = Math.min(3, Math.ceil(remaining));
+      if (nextValue !== countdownValue) {
+        countdownValue = nextValue;
         render();
-        countdownTimer = window.setTimeout(tick, 1000);
-      } else {
-        numbersEnded = true;
-        beginWhenReady();
       }
-    };
+      countdownFrame = requestAnimationFrame(tick);
+    }
 
-    countdownTimer = window.setTimeout(tick, 1000);
+    countdownFrame = requestAnimationFrame(tick);
   }
 
   async function beginRecording() {
@@ -670,6 +665,7 @@ document.addEventListener('keydown', handleIntroEnter);
   async function stopAndAnalyze() {
     if (!recording) return;
     recording = false;
+    countdownSound.pause();
     if (recordTimer) window.clearTimeout(recordTimer);
     recordTimer = null;
     const stageScoring = scoringForStage();
@@ -681,8 +677,11 @@ document.addEventListener('keydown', handleIntroEnter);
       const scored = await stageScoring.scoreBlob(blob);
       if (!analyzingScreen.isConnected) return;
       result = scored;
-      if (scored.score >= scorePassThreshold() || attempt >= 2 || stageIndex === BONUS) {
-        stageScores[stageIndex] = scored.score;
+      const passed = scored.score >= scorePassThreshold();
+      if (stageIndex === BONUS) {
+        bonusOutcome = passed ? 'passed' : 'failed';
+      } else if (!passed) {
+        stageFailures[stageIndex] += 1;
       }
       view = 'result'; render();
     } catch (error) {
@@ -695,8 +694,10 @@ document.addEventListener('keydown', handleIntroEnter);
 
   function stopActiveRecording() {
     recordingRequestId++;
-    if (countdownTimer) window.clearTimeout(countdownTimer);
-    countdownTimer = null; countdownValue = 0;
+    if (countdownFrame !== null) cancelAnimationFrame(countdownFrame);
+    countdownFrame = null;
+    countdownValue = 0;
+    countdownSound.pause();
     recording = false;
     if (recordTimer) window.clearTimeout(recordTimer);
     audio.cancelRecording();
@@ -708,10 +709,22 @@ document.addEventListener('keydown', handleIntroEnter);
     window.setTimeout(() => node.remove(), 2600);
   }
 
-  function restart() {
-    stopReference(); stopActiveRecording(); clearTimeout(introTypingTimer); stopTypingSound();
-    stageIndex = 0; attempt = 1; stageScores = []; result = null; livePitch = []; errorMessage = ''; view = 'home'; render();
+  function resetJourney() {
+    stageIndex = 0;
+    stageFailures = stages.map(() => 0);
+    bonusOutcome = 'skipped';
+    result = null;
+    livePitch = [];
+    errorMessage = '';
   }
 
+  function restart() {
+    stopReference(); stopActiveRecording();
+    resetJourney();
+    view = 'home';
+    render();
+  }
+
+  document.addEventListener('keydown', (event) => handleDialogueKey?.(event));
   render();
 })();

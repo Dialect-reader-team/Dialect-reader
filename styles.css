@@ -1320,6 +1320,7 @@ text-align: center;
   font-size: clamp(21px, 2vw, 30px);
   line-height: 1.4;
   white-space: pre-line;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
@@ -1470,6 +1471,16 @@ font-size: clamp(15px, 1.3vw, 21px);
   transform: none;
 }
 
+.failure-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.complete-actions p {
+  word-break: keep-all;
+}
+
 .poster-actions:not(.result-actions) {
   width: min(760px, calc(100% - 40px));
 }
@@ -1564,6 +1575,15 @@ font-size: clamp(15px, 1.3vw, 21px);
     width: calc(100% - 24px);
     gap: 8px;
     padding: 10px;
+  }
+
+  .poster-actions.result-actions,
+  .poster-actions.complete-actions {
+    flex-direction: column;
+  }
+
+  .complete-actions p {
+    text-align: center;
   }
 
   .poster-actions.result-actions strong {

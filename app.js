@@ -676,8 +676,11 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       if (!blob.size) throw new Error('녹음 데이터가 비어 있어요. 마이크 권한과 입력 장치를 확인한 뒤 다시 시도해주세요.');
       const scored = await stageScoring.scoreBlob(blob);
       if (!analyzingScreen.isConnected) return;
-      result = scored;
-      const passed = scored.score >= scorePassThreshold();
+      const appliedScore = !isBusan() && stageIndex === 1
+        ? { ...scored, score: Math.min(100, scored.score + 5) }
+        : scored;
+      result = appliedScore;
+      const passed = appliedScore.score >= scorePassThreshold();
       if (stageIndex === BONUS) {
         bonusOutcome = passed ? 'passed' : 'failed';
       } else if (!passed) {

@@ -187,7 +187,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         <div class="title-actions dialogue-reveal">
           <p>${isBusan() ? '부산 모드 · 1~4스테이지 + 보너스 미션' : '대구 모드 · 1~4스테이지 + 보너스 미션'}</p>
           <button class="btn primary" id="beginGame">${isBusan() ? '부산 여행 시작하기' : '대구 여행 시작하기'}</button>
-          <button class="btn" id="titleBack">지역 선택</button>
+          <button class="btn" id="titleBack">돌아가기</button>
         </div>
       </section>`;
     $('#beginGame').addEventListener('click', async () => {
@@ -229,16 +229,34 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
           <button class="intro-next" id="narrativeNext" disabled aria-label="녹음 화면으로 이동">다음 <span aria-hidden="true">▶</span></button>
         </div>
       </section>`;
-    $('#narrativeNext').addEventListener('click', () => {
-      clearTimeout(introTypingTimer); stopTypingSound();
-      view = 'play'; render();
-      const status = $('#statusMsg');
-      scoringForStage().loadReferences().catch((error) => {
-        if (!status.isConnected) return;
-        errorMessage = error.message;
-        status.textContent = errorMessage;
-      });
-    });
+  const nextButton = $('#narrativeNext');
+
+function goToPlay() {
+  if (nextButton.disabled) return;
+
+  document.removeEventListener('keydown', handleIntroEnter);
+  clearTimeout(introTypingTimer);
+  stopTypingSound();
+  view = 'play';
+  render();
+
+  const status = $('#statusMsg');
+  scoringForStage().loadReferences().catch((error) => {
+    if (!status.isConnected) return;
+    errorMessage = error.message;
+    status.textContent = errorMessage;
+  });
+}
+
+function handleIntroEnter(event) {
+  if (event.key !== 'Enter' || event.repeat || nextButton.disabled) return;
+
+  event.preventDefault();
+  goToPlay();
+}
+
+nextButton.addEventListener('click', goToPlay);
+document.addEventListener('keydown', handleIntroEnter);
     typeLines(lines, selectors, '#narrativeNext');
   }
 
@@ -270,14 +288,13 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     typeNext();
   }
 
-  function header() {
-    return `<header class="hud">
-      <div class="hud-left"><button class="back-btn" id="leaveGame">← 나가기</button><span class="stage-chip">${stage().short}</span></div>
-      <div class="progress-track" aria-label="${stages.length}개 미션 중 ${stageIndex + 1}번째">${stages.map((_, index) => `<span class="${index <= stageIndex ? 'on' : ''}"></span>`).join('')}</div>
-      ${isBusan() ? `<span class="pill">소지금 ${wallet.toLocaleString('ko-KR')}원</span>` : ''}
-      <span class="pill">재도전 ${attempt}/2</span>
-    </header>`;
-  }
+ function header() {
+  return `<header class="hud">
+    <div class="hud-left"><button class="back-btn" id="leaveGame">← 나가기</button><span class="stage-chip"><span class="stage-chip-text">${stage().short}</span></span></div>
+    <div class="progress-track" aria-label="${stages.length}개 미션 중 ${stageIndex + 1}번째">${stages.map((_, index) => `<span class="${index <= stageIndex ? 'on' : ''}"></span>`).join('')}</div>
+    <span class="pill">재도전 ${attempt}/2</span>
+  </header>`;
+}
 
   function renderPlay() {
     const s = stage();
@@ -293,9 +310,10 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
             <p class="setup">${esc(s.setup)}</p>
             <div class="speaker">내 대사</div>
             <p class="player-line">“${esc(s.line)}”</p>
-            <div class="control-row">
-              <button class="btn" id="listenRef">▶ 기준 음성 듣기</button>
-              <button class="btn primary" id="recordBtn">● 녹음하기</button>
+        <div class="control-row">
+        <button class="btn" id="listenRef">▶ 기준 음성 듣기</button>
+        <button class="btn primary" id="recordBtn">● 녹음하기</button>
+        <button class="btn" id="stopRecordBtn" ${recording ? '' : 'disabled'}>■ 녹음 중지</button>
             </div>
             </div>
             <div class="play-record">
@@ -311,6 +329,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     $('#leaveGame').addEventListener('click', () => { stopReference(); stopActiveRecording(); view = 'home'; render(); });
     $('#listenRef').addEventListener('click', playReference);
     $('#recordBtn').addEventListener('click', requestRecording);
+    $('#stopRecordBtn').addEventListener('click', stopAndAnalyze);
     renderLiveChart($('#liveChart'), livePitch);
   }
 
@@ -469,7 +488,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     app.innerHTML = `
       <section class="screen poster-screen" style="--poster-bg:url('assets/images/${rankImage}')" aria-label="${isBusan() ? '부산' : '대구'} 미션 최종 결과">
         <div class="poster-actions">
-          <p><strong>${isBusan() ? '부산 여정 완료 · ' + wallet.toLocaleString('ko-KR') + '원 남음' : '전체 평균 ' + average + '점'}</strong><span>${isBusan() ? (bonusPassed ? '보너스 통과 · 부산 사투리의 지배자, 부산의 아들!' : '보너스 미통과 · 부산 사투리의 달인, 당신을 토박이로 인정합니다') : '대구 여정 점수 · ' + stageScores.map((score, index) => Number.isFinite(score) ? `${stages[index].short} ${score}점` : null).filter(Boolean).join(' · ')}</span></p>
+          <p><strong>${isBusan() ? '부산 여정 완료' : '전체 평균 ' + average + '점'}</strong><span>${isBusan() ? (bonusPassed ? '보너스 통과 · 부산 사투리의 지배자, 부산의 아들!' : '보너스 미통과 · 부산 사투리의 달인, 당신을 토박이로 인정합니다') : '대구 여정 점수 · ' + stageScores.map((score, index) => Number.isFinite(score) ? `${stages[index].short} ${score}점` : null).filter(Boolean).join(' · ')}</span></p>
           <button class="btn primary" id="homeBtn">홈으로 돌아가기 <span aria-hidden="true">⌂</span></button>
         </div>
       </section>`;

@@ -487,7 +487,7 @@ button:focus-visible {
   font: clamp(24px, 4vw, 38px)/1.45 'Gowun Dodum', sans-serif;
   font-weight: 700;
   text-wrap: balance;
-  white-space: nowrap;
+  white-space: pre-line;
 }
 
 .control-row {
@@ -1221,6 +1221,10 @@ canvas {
   font-size: 14px;
   line-height: 1.2;
   white-space: nowrap;
+  display: inline-flex;
+align-items: center;
+justify-content: center;
+text-align: center;
 }
 
 .pill {
@@ -1315,7 +1319,7 @@ canvas {
   margin: 10px auto 14px;
   font-size: clamp(21px, 2vw, 30px);
   line-height: 1.4;
-  white-space: normal;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
@@ -1379,9 +1383,9 @@ canvas {
 }
 
 .intro-next {
-  min-height: 42px;
-  padding: 9px 13px;
-  font-size: 15px;
+min-height: clamp(44px, 4.5vw, 62px);
+padding: clamp(8px, 1vw, 14px) clamp(16px, 1.8vw, 26px);
+font-size: clamp(15px, 1.3vw, 21px);
 }
 
 .result-chart-card {
@@ -1550,9 +1554,9 @@ canvas {
   }
 
   .intro-next {
-    min-height: 36px;
-    padding: 7px 9px;
-    font-size: 12px;
+   min-height: clamp(44px, 4.5vw, 62px);
+padding: clamp(8px, 1vw, 14px) clamp(16px, 1.8vw, 26px);
+font-size: clamp(15px, 1.3vw, 21px);
   }
 
   .poster-actions,
@@ -1575,4 +1579,8 @@ canvas {
     padding: 7px 9px;
     font-size: 12px;
   }
+}
+.stage-chip-text {
+  display: inline-block;
+  transform: translateY(2px);
 }

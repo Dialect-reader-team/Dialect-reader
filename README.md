@@ -23,7 +23,7 @@
 
 | 대구역 | 서문시장 | 보너스 미션 | 동성로 |
 |---|---|---|---|
-| ![스테이지 1](assets/images/daegu-stage1-scene.png) | ![스테이지 2](assets/images/daegu-stage2-scene.png) | ![보너스](assets/images/daegu-bonus-scene.png) | ![스테이지 4](assets/images/daegu-stage4-scene.png) |
+| ![스테이지 1](assets/images/d_s1_scene.png) | ![스테이지 2](assets/images/d_s2_scene.png) | ![보너스](assets/images/d_sb_scene_nar.png) | ![스테이지 4](assets/images/d_s4_scene.png) |
 
 ## 🕹️ 게임 방법
 

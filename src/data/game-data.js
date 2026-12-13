@@ -57,8 +57,8 @@ export const STAGES = [
     successBackground: 'assets/images/d_sb_success.png',
     failBackground: 'assets/images/d_sb_fail.png',
     introLines: [
-      '엄마가 준 돈은 딱 오천원. 오랜만에 컵볶이가 하나 먹고 싶은데...',
-      '어떻게 오백원만 잘 깎아볼까...?'
+      '엄마가 준 심부름값은 딱 오천원. 오랜만에 컵볶이가 하나 먹고 싶은데...',
+      '어떻게 반찬값 오백원만 잘 깎아서 컵볶이를 먹어볼까?'
     ],
     line: '아이 지끼미 와이리 비싸짓는교\n오백원만 깎아주소',
     setup: '엄마가 준 오천원으로 컵볶이를 사려 한다. 오백원만 깎아 달라고 부탁해보자.',
@@ -191,7 +191,7 @@ export const BUSAN_STAGES = [
     failBackground: 'assets/images/b_sb_fail.png',
     introLines: [
       '남은 돈은 딱 2000원! 부산시장에서 어묵을 못 먹고 갈 순 없는데...',
-      '어떻게 오뎅값 오백원만 깎아볼 수 없을까...?'
+      '어떻게 찌지미를 오백원만 깎아서 오뎅값을 남겨볼 순 없을까?'
     ],
     line: '아이 누님요 오백원만 쪼매 깎아주이소',
     setup: '자갈치시장 아지매께 오백 원만 깎아달라고 부탁해보자.',

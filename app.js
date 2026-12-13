@@ -325,7 +325,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
             <div class="play-record">
             <div class="record-top"><strong>녹음 미리보기</strong><span id="timeLabel">대사 길이에 맞춰 약 ${recordingSeconds}초</span></div>
             <div class="meter" aria-hidden="true"><i id="recordMeter"></i></div>
-            <div class="chart-wrap"><div class="chart-label">마이크 입력 흐름 · 결과 화면에서 기준 억양과 비교</div><canvas id="liveChart" width="900" height="150"></canvas></div>
+            <div class="chart-wrap"><div class="chart-label">마이크 입력 흐름 · 결과 화면에서 기준 억양과 비교</div><canvas id="liveChart" width="900" height="360"></canvas></div>
             <p class="status" id="statusMsg" role="status">${errorMessage ? esc(errorMessage) : '기준 음성을 듣고 마이크 버튼을 눌러 대사를 말해보세요.'}</p>
             </div>
           </section>

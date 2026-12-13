@@ -1604,3 +1604,138 @@ font-size: clamp(15px, 1.3vw, 21px);
   display: inline-block;
   transform: translateY(2px);
 }
+
+/* ===== 버튼 1.3배 + 녹음 화면 창 크게 (12/13) ===== */
+/* 공통 버튼: 42px/15px → 56px/20px */
+.btn,
+.play-panel .btn,
+.play-controls .btn,
+.result-layout .btn,
+.poster-actions .btn,
+.result-actions .btn {
+  min-height: 56px !important;
+  padding: 12px 22px !important;
+  font-size: 20px !important;
+}
+
+.btn.primary {
+  font-size: 21px !important;
+}
+
+/* 대화창 '다음 ▶' */
+.intro-next {
+  min-height: clamp(56px, 5vw, 80px);
+  padding: clamp(10px, 1.2vw, 18px) clamp(20px, 2.2vw, 34px);
+  font-size: clamp(19px, 1.6vw, 27px);
+}
+
+/* 상단 나가기, 스테이지 표시, 누적 실패 */
+.back-btn,
+.stage-chip {
+  min-height: 50px;
+  padding: 9px 18px;
+  font-size: 18px;
+}
+
+.pill {
+  min-height: 38px;
+  padding: 7px 13px;
+  font-size: 16px;
+}
+
+/* 녹음 화면 창: 화면 높이의 2/3 정도, 대사와 그래프도 같이 키움 */
+.scene-content:has(.play-panel) {
+  width: min(1640px, calc(100% - 64px));
+}
+
+.play-panel {
+  min-height: min(66vh, 720px);
+  padding: clamp(28px, 4vh, 52px) clamp(28px, 3.5vw, 60px);
+  gap: clamp(28px, 3.5vw, 64px);
+}
+
+.play-story {
+  width: min(100%, 700px);
+}
+
+.play-story .eyebrow {
+  font-size: clamp(15px, 1.15vw, 20px);
+}
+
+.play-story h1 {
+  font-size: clamp(24px, 2.4vw, 40px);
+}
+
+.play-story .setup {
+  width: min(100%, 580px);
+  font-size: clamp(17px, 1.4vw, 23px);
+}
+
+.play-story .speaker {
+  margin-top: 24px;
+  font-size: clamp(18px, 1.4vw, 23px);
+}
+
+.play-story .player-line {
+  margin: 14px auto 26px;
+  font-size: clamp(28px, 2.9vw, 48px);
+}
+
+.play-record .record-top strong {
+  font-size: clamp(18px, 1.45vw, 24px);
+}
+
+.play-record .record-top,
+.play-record .record-top span {
+  font-size: clamp(14px, 1.05vw, 18px);
+}
+
+.play-record .meter {
+  height: 9px;
+}
+
+.play-record .chart-label {
+  font-size: clamp(13px, 1vw, 16px);
+}
+
+.play-record canvas {
+  height: clamp(200px, 34vh, 380px) !important;
+}
+
+.play-record .status {
+  margin-top: 12px;
+  font-size: clamp(15px, 1.25vw, 20px);
+}
+
+@media (max-width: 900px) {
+  .scene-content:has(.play-panel) {
+    width: calc(100% - 28px);
+  }
+
+  .play-panel {
+    min-height: 0;
+  }
+
+  .play-record canvas {
+    height: 180px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .btn,
+  .play-panel .btn,
+  .result-layout .btn,
+  .poster-actions .btn,
+  .result-actions .btn {
+    min-height: 46px !important;
+    padding: 9px 14px !important;
+    font-size: 16px !important;
+  }
+
+  .back-btn,
+  .stage-chip {
+    min-height: 40px;
+    padding: 7px 12px;
+    font-size: 15px;
+  }
+}

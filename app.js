@@ -188,9 +188,14 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     $('#chooseBusan').addEventListener('click', () => selectMode('busan'));
   }
 
+  // 상단 나가기가 없던 화면(타이틀, 인트로, 스테이지 시작, 실패 결과, 엔딩)에 같은 버튼을 띄웁니다.
+  const cornerExit = () => '<button class="back-btn corner-exit" id="leaveGame">← 나가기</button>';
+  const bindCornerExit = () => $('#leaveGame').addEventListener('click', restart);
+
   function renderTitle() {
     app.innerHTML = `
       <section class="screen title-screen" style="--scene-bg:url('${stage().startImage}')">
+        ${cornerExit()}
         <div class="title-actions dialogue-reveal">
           <p>${isBusan() ? '부산 모드 · 1~4스테이지 + 보너스 미션' : '대구 모드 · 1~4스테이지 + 보너스 미션'}</p>
           <button class="btn primary" id="beginGame">${isBusan() ? '부산 여행 시작하기' : '대구 여행 시작하기'}</button>
@@ -201,6 +206,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       view = 'intro'; render();
     });
     $('#titleBack').addEventListener('click', () => { view = 'home'; render(); });
+    bindCornerExit();
   }
 
   function renderStageStart() {
@@ -210,6 +216,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     const startLabel = isDaeguMarket ? '시장으로 이동하기' : '이야기 시작하기';
     app.innerHTML = `
       <section class="screen poster-screen" style="--poster-bg:url('${selectedStage.startImage}')" aria-label="${selectedStage.short} 시작">
+        ${cornerExit()}
         <div class="poster-actions">
           <p><strong>${selectedStage.short}</strong><span>${esc(label)}</span></p>
           <button class="btn primary" id="startNextStage">${startLabel} <span aria-hidden="true">▶</span></button>
@@ -219,6 +226,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       view = 'intro';
       render();
     });
+    bindCornerExit();
   }
 
   function renderNarrativeIntro() {
@@ -227,6 +235,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     const selectors = lines.map((_, index) => `#narrativeLine${index + 1}`);
     app.innerHTML = `
       <section class="screen intro-screen" style="--scene-bg:url('${background}')" aria-label="${esc(name)} 장면 소개">
+        ${cornerExit()}
         <div class="intro-dialogue dialogue-reveal">
           <div class="intro-text" aria-live="polite">
             ${lines.map((_, index) => `<p id="narrativeLine${index + 1}" class="intro-line"></p>`).join('')}
@@ -245,6 +254,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
         status.textContent = errorMessage;
       });
     });
+    bindCornerExit();
     typeLines(lines, selectors, '#narrativeNext');
   }
 
@@ -446,6 +456,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     const message = s.retry || '대사를 한 번 더 말해보세요.';
     app.innerHTML = `
       <section class="screen poster-screen" style="--poster-bg:url('${s.failResultImage}')" aria-label="${s.short} 실패 결과">
+        ${cornerExit()}
         <div class="poster-actions result-actions">
           <p><strong>${s.short} · ${result.score}점</strong><span>${esc(message)}</span></p>
           <div class="failure-actions">
@@ -465,6 +476,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       render();
     });
     $('#homeBtn').addEventListener('click', restart);
+    bindCornerExit();
   }
 
   function completionImage(failures) {
@@ -495,6 +507,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     const stageSummary = regularFailures.map((count, index) => `스테이지 ${index + 1} 실패 ${count}회`).join(' · ');
     app.innerHTML = `
       <section class="screen poster-screen" style="--poster-bg:url('${completionImage(failures)}')" aria-label="${region} 미션 최종 결과">
+        ${cornerExit()}
         <div class="poster-actions complete-actions">
           <p>
             <strong>${region} 여정 완료 · 총 실패 카운트 ${failures}회</strong>
@@ -506,6 +519,7 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
       </section>`;
     playEffect(missionCompleteSound);
     $('#homeBtn').addEventListener('click', restart);
+    bindCornerExit();
   }
 
   function continueAfterPass() {
@@ -727,6 +741,52 @@ import { drawComparison as renderComparisonChart, drawLiveChart as renderLiveCha
     view = 'home';
     render();
   }
+
+  // ===== 과제전용 자동 리셋 =====
+  // 클릭이나 키보드 입력이 IDLE_RESET_SECONDS 동안 없으면 홈 화면으로 돌아갑니다.
+  // 녹음, 카운트다운, 분석, 기준 음성 재생 중에는 시간을 세지 않습니다.
+  const IDLE_RESET_SECONDS = 30;
+  const IDLE_WARNING_SECONDS = 10;
+  let lastActivityAt = Date.now();
+
+  function idlePaused() {
+    return view === 'home' || view === 'analyzing' || recording || countdownValue > 0 || referenceSource !== null;
+  }
+
+  function hideIdleNotice() {
+    $('.idle-toast')?.remove();
+  }
+
+  function markActivity() {
+    lastActivityAt = Date.now();
+    hideIdleNotice();
+  }
+
+  function checkIdle() {
+    if (idlePaused()) {
+      markActivity();
+      return;
+    }
+    const remaining = IDLE_RESET_SECONDS - Math.floor((Date.now() - lastActivityAt) / 1000);
+    if (remaining <= 0) {
+      markActivity();
+      restart();
+      return;
+    }
+    if (remaining <= IDLE_WARNING_SECONDS) {
+      let notice = $('.idle-toast');
+      if (!notice) {
+        notice = document.createElement('div');
+        notice.className = 'toast idle-toast';
+        notice.setAttribute('role', 'status');
+        document.body.append(notice);
+      }
+      notice.textContent = `${remaining}초 뒤 처음 화면으로 돌아가요`;
+    }
+  }
+
+  ['pointerdown', 'keydown'].forEach((type) => document.addEventListener(type, markActivity, true));
+  window.setInterval(checkIdle, 1000);
 
   document.addEventListener('keydown', (event) => handleDialogueKey?.(event));
   render();

@@ -1739,3 +1739,20 @@ font-size: clamp(15px, 1.3vw, 21px);
     font-size: 15px;
   }
 }
+
+/* ===== 과제전 리셋 (12/16) ===== */
+/* 상단 나가기가 없던 화면에도 같은 위치에 나가기 버튼 */
+.corner-exit {
+  position: absolute;
+  z-index: 6;
+  top: 12px;
+  left: clamp(16px, 2.5vw, 36px);
+}
+
+/* 자동 리셋 안내: 아래쪽 버튼과 겹치지 않게 위쪽 가운데 */
+.idle-toast {
+  top: 18px;
+  bottom: auto;
+  padding: 12px 20px;
+  font-size: 18px;
+}
